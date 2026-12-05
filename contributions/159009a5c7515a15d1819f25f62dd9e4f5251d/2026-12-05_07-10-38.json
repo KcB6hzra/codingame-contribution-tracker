@@ -1,0 +1,195 @@
+{
+  "id": 159009,
+  "activeVersion": 26,
+  "score": 0,
+  "votableId": 40998632,
+  "codingamerId": 6297853,
+  "views": 53,
+  "commentableId": 40823887,
+  "title": "Crossword Arrange!",
+  "status": "PENDING",
+  "type": "PUZZLE_INOUT",
+  "nickname": "AnshuJack",
+  "publicHandle": "159009a5c7515a15d1819f25f62dd9e4f5251d",
+  "codingamerHandle": "91b04e74c5dbd6c2ecb1ab27e2b748183587926",
+  "lastVersion": {
+    "version": 26,
+    "autocloseTime": 1798494039215,
+    "data": {
+      "title": "Crossword Arrange!",
+      "topics": [
+        {
+          "id": 48,
+          "handle": "graphs",
+          "category": "INTERMEDIATE",
+          "labelMap": {
+            "1": "Graphes",
+            "2": "Graphs"
+          },
+          "pageTitle": "Graphs: exercises and theory",
+          "puzzleCount": 46,
+          "parentTopicId": 40,
+          "contentDetailsId": 75
+        },
+        {
+          "id": 112,
+          "handle": "string-manipulation",
+          "category": "FUNDAMENTALS",
+          "labelMap": {
+            "1": "String manipulation",
+            "2": "String manipulation"
+          },
+          "puzzleCount": 79,
+          "parentTopicId": 93
+        },
+        {
+          "id": 55,
+          "handle": "DFS",
+          "category": "ADVANCED",
+          "labelMap": {
+            "1": "Parcours en profondeur",
+            "2": "DFS"
+          },
+          "pageTitle": "DFS: exercises and theory",
+          "puzzleCount": 33,
+          "parentTopicId": 41,
+          "contentDetailsId": 79
+        }
+      ],
+      "solution": "from copy import deepcopy\n\ninp = open(0).read().split('\\n');\n\nrows = int(inp[0])\ncols = int(inp[1])\ngrid = []\nfor i in range(rows):\n    '''\n        # -> 1\n        * -> 0\n        grid of 0s and 1s\n    '''\n    grid += [[*map(int, inp[i+2].replace('*','0').replace('#','1'))]]\n\nROW = rows\ndel rows\nCOL = len(grid[0])\n\n# String Extraction:\n# --------------------------------------------------------------\n'''\nLatch&Pursuit, Using 4 pointer DFS as Pursuit logic\n   .\n  \n.  a  .\n\n   .\nHere, a is the current poisition,\nand the four dots represent the four pointers\nStarting from Top, and turning clockwise, name the dots as D1,D2,D3,D4\n(D1, D3) and (D2, D4), these two pairs decide further spread in quad_dfs\n'''\nLP = dict()\n\ndef get_pointers(x:int, y:int)->tuple:\n        global ROW, COL\n        top_d1 = (x-1, y)\n        right_d2 = (x, [y+1,-2][y+1==COL])\n        down_d3 = ([x+1,-2][x+1==ROW], y)\n        left_d4 = (x, y-1)\n        return (top_d1, right_d2, down_d3, left_d4)\n\ndef chk(P1:int, P2:int)->bool:\n    global grid\n    cond = False\n    if -2 not in P1 and -2 not in P2: # Error(-2), OutOfBounds on +ve\n        x1, y1 = P1\n        x2, y2 = P2\n        if(grid[x2][y2] != 0):\n            cond = True\n        if -1 not in P1: # Error(-1), OutOfBounds on -ve\n            if(grid[x1][y1] != 0):\n                cond = False\n    return cond\n    \ndef quad_dfs(x:int, y:int): # &\n    global ROW, COL, grid, LP\n    d1, d2, d3, d4 = get_pointers(x, y)\n    t2b = chk(d1, d3)\n    l2r = chk(d4, d2)\n    if t2b: # Pursuit 1\n        pursuit(x,y,True)\n    if l2r: # Pursuit 2\n        pursuit(x,y,False)\n\ndef is_safe(i:int, j:int):\n    if i < ROW and j < COL:\n        if grid[i][j] != 0:\n            return True\n    return False\n\ndef pursuit(x:int, y:int, cond:bool):\n    global LP\n    c = 0\n    i = x\n    j = y\n    if cond: # T2B\n        while is_safe(i, j):\n            grid[i][j] += 1\n            i+=1\n            c+=1\n            if is_safe(i,j): quad_dfs(i, j)\n        c *= -1\n    else: # L2R\n        while is_safe(i, j):\n            grid[i][j] += 1\n            j+=1\n            c+=1\n            if is_safe(i,j): quad_dfs(i, j)\n    if (x,y) not in LP:\n        LP[(x,y)] = [c]\n    else:\n        LP[(x,y)] += [c]\n    \nfor i in range(ROW):\n    for j in range(COL):\n        if grid[i][j] == 1: # Latched\n            quad_dfs(i,j)\n\n'''\n# Checked\nfor e in LP.items():\n    print(e)\n'''\n# --------------------------------------------------------------\n\n# Word Selector\n# --------------------------------------------------------------\nN = 0\nfor e in LP.values():\n    N += len(e)\nwd = []\nWDS = int(inp[ROW+2])\n#print(*LP.items(),sep='\\n')\nfor i in range(N):\n    try:\n        wd += [inp[ROW+3+i]]\n    except:\n        print(\"Expected more Words\")\n        exit(0)\n\ndef extract_string(i:int, j:int, l:int, grid:list)->str:\n    if l < 0:\n        # Negative -> T2B\n        l = abs(l)\n        s = ''.join([('?' if type(grid[k][j]) == type(1) else grid[k][j]) for k in range(i, i+l)])\n    elif l > 0:\n        # Positive -> L2R\n        s = ''.join(map(lambda x: \"?\" if type(x) == type(1) else x,grid[i][j:j+l]))\n    return s\n\ndef get_LP(rem_LP:dict, dyn_grid:list)->dict:\n    # Step 1: Find Longest Sequences First\n    m_val = -1\n    m_keys = set()\n    for key in rem_LP:\n        lst = rem_LP[key]\n        for l in lst:\n            l = abs(l)\n            if l > m_val:\n                m_val = l\n                m_keys = set()\n                m_keys.add(key)\n            elif l == m_val:\n                m_keys.add(key)\n    # Step 2: Find the one with most allotted characters\n    s = []\n    for key in m_keys:\n        for l in rem_LP[key]:\n            if m_val == abs(l):\n                s += [extract_string(*key, l, dyn_grid) + '|' + '|'.join(map(str,key)) + '|' + str(l)]\n    s = min(s, key = lambda x: x.count('?'))\n    return s\n\ndef insert_grid(grid:list, x:int, y:int, l:int, wd:str)->list:\n    if l < 0:\n        # T2B\n        l = abs(l)\n        for k in range(x, x+l):\n            grid[k][y] = wd[k-x]\n    else:\n        # L2R\n        for k in range(y, y+l):\n            grid[x][k] = wd[k-y]\n    return grid\n\nFINAL_GRIDS = []\n\ndef dfs_insert(rem_wd:list, rem_LP:dict, dyn_grid:list):\n    if len(rem_wd) == 0:\n        global FINAL_GRIDS\n        FINAL_GRIDS += [deepcopy(dyn_grid)]\n        '''\n        for i in range(ROW):\n            for j in range(COL):\n                if type(dyn_grid[i][j]) != type(1):\n                    print(dyn_grid[i][j], end = ' ')\n                else:\n                    print(\" \", end=' ')\n            print()\n        print(\"\\n\\n\")\n        '''\n        return\n    '''\n    es - extracted string\n    '''\n    es, x, y, l = get_LP(rem_LP, dyn_grid).split('|')\n    \n    x = int(x); y = int(y); l = int(l)\n    # Step 1: Select Words with matching length l\n    wds = [*filter(lambda x: len(x) == abs(l), rem_wd)]\n    # Step 2: Select Words with letter matching\n    for i in range(len(es)):\n        if es[i] != '?':\n            j = 0\n            while j < len(wds):\n                if wds[j][i] != es[i]:\n                    wds.remove(wds[j])\n                    j-=1\n                j+=1\n    #print(es, \"    -    \", rem_wd)\n    # Step 3: Run DFS on Remaining Words\n    for wd in wds:\n        temp_grid = insert_grid(deepcopy(dyn_grid), x, y, l, wd)\n        rem_wd.remove(wd)\n        rem_LP[(x,y)].remove(l)\n        \n        # Debug\n        '''\n        for i in range(ROW):\n            for j in range(COL):\n                if type(temp_grid[i][j]) != type(1):\n                    print(temp_grid[i][j], end = ' ')\n                else:\n                    print(\" \", end=' ')\n            print()\n        print(rem_wd)\n        print(rem_LP)\n        print({(x,y):l})\n        print(\"\\n\\n\")\n        '''\n        \n        dfs_insert(rem_wd, rem_LP, deepcopy(temp_grid))\n        \n        rem_wd.append(wd)\n        rem_LP[(x,y)].append(l)\n    \ndfs_insert(wd, LP, grid)\n# --------------------------------------------------------------\n\n# After Process\n# --------------------------------------------------------------\n# FINAL_GRIDS\nn_grids = len(FINAL_GRIDS)\nif n_grids > 1:\n    print(n_grids)\n    n_grids = 0\nfor k in range(n_grids):\n    temp = FINAL_GRIDS[k]\n    for i in range(ROW):\n        print(' '.join(map(lambda x: x if type(x) != type(1) else ' ', temp[i])))\n    if k < n_grids-1: print(\"\\n\")\n\n# Uniqueness Check\nfor k in range(n_grids):\n    for kk in range(n_grids):\n        if FINAL_GRIDS[k] == FINAL_GRIDS[kk] and k != kk:\n            print(k)\n# --------------------------------------------------------------\n",
+      "statement": "Alex has a crush on a girl who loves crossword puzzles. She's particularly impressed by players with a high rank in her favourite crossword game.\n\nWith prom night approaching, Alex has decided it's time to ask her out. He's got his suit ready, but he's still busy figuring out how to confess his feelings without making a mess of it. He barely has time to play crossword puzzles, so he's counting on his coding skills to help him out.\n\nAlex has already written a program that predicts which words belong to a particular crossword board. Now, he needs your help arranging those words to complete the puzzles and level up his account before prom night!\n\n<<You are given a crossword board>> represented by a rectangular matrix of [[r]] rows and [[c]] columns. The board consists of two types of cells:\n• {{#}} represents a cell that <<must contain a letter>>.\n• {{*}} represents an empty space or void that <<cannot contain a letter>>.\nAlong with the board, you are <<given a list of [[n]] words>> predicted by Alex's program. <<Your task is to arrange these words into the crossword>>.\n\nWords can be placed <<horizontally>> (left to right) or <<vertically>> (top to bottom).\nEach word must be used exactly once and must occupy a continuous sequence of {{#}} cells.\nWhen two words intersect, they must share the same letter at the intersection.\n\nSome puzzles may have only one valid solution, while others may have multiple possible arrangements. If there is <<only>> one solution, output the completed crossword board. If multiple solutions exist, output the <<total number of possible arrangements>> instead. Alex will use this count to check the harder puzzles with his own program.\n\nHelp Alex get his crossword rank up before prom night. He's got a date to prepare for!",
+      "testCases": [
+        {
+          "title": "Type 1 Simple",
+          "isTest": true,
+          "testIn": "4\n4\n####\n*#*#\n*#*#\n***#\n3\nCOOK\nORE\nKETO",
+          "testOut": "C O O K\n  R   E\n  E   T\n      O",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Type 1 Simple_",
+          "isTest": false,
+          "testIn": "8\n9\n****#****\n***###***\n****#****\n****#****\n****#****\n*#**#****\n#########\n*#*******\n4\nFUN\nPUZZLES\nARE\nCROSSWORD",
+          "testOut": "        P        \n      F U N      \n        Z        \n        Z        \n        L        \n  A     E        \nC R O S S W O R D\n  E              ",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Type 2 Simple",
+          "isTest": true,
+          "testIn": "6\n7\n*####**\n***#***\n*#####*\n*#*#**#\n####**#\n*#*####\n7\nHOST\nSHOOT\nSHOT\nHOT\nMOST\nSMOOTH\nHOOT",
+          "testOut": "3",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Type 2 Simple_",
+          "isTest": false,
+          "testIn": "7\n8\n*****#**\n####*###\n*****#**\n**####**\n***#****\n#####***\n***#****\n6\nORE\nOVER\nLOVER\nROVE\nROLE\nLOVE",
+          "testOut": "6",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Type 2",
+          "isTest": true,
+          "testIn": "10\n11\n#*####*#***\n#*#**###***\n###**#*#***\n*#*****#***\n####***####\n#**#####***\n#**#**#****\n#**####****\n#***#*#****\n****#******\n16\nSOW\nWALL\nSLOW\nWALLS\nSAW\nALLOWS\nWAS\nOWL\nALLOW\nLOWS\nLOW\nLAW\nALL\nLAWS\nALSO\nOWLS",
+          "testOut": "8",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Type 2_",
+          "isTest": false,
+          "testIn": "9\n10\n****#*****\n**#####*#*\n**#*#***#*\n**#*#*###*\n###*#*#**#\n#**####**#\n####**####\n*#*#*****#\n*###******\n15\nSHOP\nSLIP\nHOPS\nHIP\nSOIL\nSLOP\nLIP\nHOP\nSPOIL\nSIP\nSHIP\nPOLISH\nHIS\nLIPS\nOIL",
+          "testOut": "16",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Type RGC1 Simple",
+          "isTest": true,
+          "testIn": "8\n4\n#*#*\n#*#*\n####\n*#*#\n*#*#\n*#**\n*#**\n*#**\n5\nASSURE\nEAR\nARE\nEARS\nSUE",
+          "testOut": "A   E  \nR   A  \nE A R S\n  S   U\n  S   E\n  U    \n  R    \n  E    ",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Type RGC1 Simple_",
+          "isTest": false,
+          "testIn": "7\n6\n***#**\n***###\n***#**\n#####*\n*#****\n*###**\n*#****\n5\nLOVE\nELF\nORE\nOVER\nROLES",
+          "testOut": "      L    \n      O R E\n      V    \nR O L E S  \n  V        \n  E L F    \n  R        ",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Type RGC2 Simple",
+          "isTest": true,
+          "testIn": "8\n6\n***#*#\n***#*#\n***#*#\n***###\n####**\n**#**#\n**####\n**#**#\n7\nMAIN\nMAN\nMANE\nMEN\nNAME\nMINE\nANIME",
+          "testOut": "2",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Type RGC2 Simple_",
+          "isTest": false,
+          "testIn": "8\n7\n*####**\n**#****\n*####**\n*#*#***\n#######\n#******\n#******\n###****\n8\nAXE\nMANE\nAIM\nMEAN\nMIX\nEXAMINE\nMAX\nEXAM",
+          "testOut": "2",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Type B1",
+          "isTest": true,
+          "testIn": "12\n14\n**********#***\n####*****#####\n#*******#*#***\n#*#*****#*#***\n#*#****######*\n#*#*#***#*#*#*\n#*#*#***#*#*#*\n#########***#*\n#*#*#******###\n**#*********#*\n*#####*#######\n**#***********\n13\nMERCURY\nMARS\nASTEROIDS\nVENUS\nLIGHTYEAR\nJUPITER\nSUN\nEARTH\nNEPTUNE\nMOON\nMILKYWAY\nURANUS\nSATURN",
+          "testOut": "                    M      \nM O O N           V E N U S\nI               U   R      \nL   L           R   C      \nK   I         S A T U R N  \nY   G   M       N   R   E  \nW   H   A       U   Y   P  \nA S T E R O I D S       T  \nY   Y   S             S U N\n    E                   N  \n  E A R T H   J U P I T E R\n    R                      ",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Type B1_",
+          "isTest": false,
+          "testIn": "13\n14\n**####********\n****#*********\n****#******#**\n****#******#**\n######*****#**\n#***#*#****#**\n#***#*#****#**\n#*****#*####**\n#######*#**#**\n#***#***#**#**\n***#######*###\n****#***#*****\n*#####********\n13\nWALK\nTEAM\nTEACHER\nFOUR\nRED\nTIGER\nSMOOTH\nHUNDRED\nHOUSE\nSEPTEMBER\nSUNDAY\nLIBRARY\nCAMEL",
+          "testOut": "    W A L K                \n        I                  \n        B             S    \n        R             E    \nS U N D A Y           P    \nM       R   F         T    \nO       Y   O         E    \nO           U   T E A M    \nT E A C H E R   I     B    \nH       O       G     E    \n      H U N D R E D   R E D\n        S       R          \n  C A M E L                ",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Type M1",
+          "isTest": true,
+          "testIn": "13\n13\n########*####\n#*#*#*#*#*#*#\n#####*#######\n#*#*#*#*#*#*#\n*######*#####\n#*#***#*#***#\n######*######\n#***#*#***#*#\n#####*######*\n#*#*#*#*#*#*#\n#######*#####\n#*#*#*#*#*#*#\n####*########\n28\nEGRETS\nCRANES\nGOODALL\nCORTEX\nUMBER\nJULES\nROACH\nACQUIRED\nNATAL\nPATELLA\nFISHTANK\nJIPIJAPA\nROOSTER\nBLOOD\nPOPLAR\nVERNE\nJANE\nGAZELLES\nTWEET\nDODO\nSPIREA\nOXYGEN\nPLASMA\nPAVLOV\nPROTONS\nOHMS\nREEF\nERODE",
+          "testOut": "J I P I J A P A   R E E F\nA   A   U   O   C   R   I\nN A T A L   P R O T O N S\nE   E   E   L   R   D   H\n  P L A S M A   T W E E T\nA   L       R   E       A\nC R A N E S   O X Y G E N\nQ       G   S       O   K\nU M B E R   P A V L O V  \nI   L   E   I   E   D   O\nR O O S T E R   R O A C H\nE   O   S   E   N   L   M\nD O D O   G A Z E L L E S",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Type M1_",
+          "isTest": false,
+          "testIn": "15\n15\n#######*#######\n#*#*#*#*#*#*#*#\n#####*#########\n#*#*#*#***#*#*#\n#########*#####\n#*#*#*#*#***#*#\n##############*\n#***#*#*#*#***#\n*##############\n#*#***#*#*#*#*#\n#####*#########\n#*#*#***#*#*#*#\n#########*#####\n#*#*#*#*#*#*#*#\n#######*#######\n30\nNICOTINIC\nAFRICAN\nSHORTFUSE\nLOUDEST\nDIVERTISSEMENT\nRAITA\nSTYMIED\nSTANDARD\nTHEME\nSTEVEN\nDEADSEA\nINTRAIN\nBICARB\nASTONMARTIN\nARGOT\nTYREGAUGE\nGLENGARRY\nCHRYSALISES\nCONJUGALRIGHTS\nDOMINICK\nBENTLEY\nBOY\nNILEGREEN\nCYRIL\nCAR\nEMERITI\nCHARLES\nANAEROBES\nICTIC\nMURDO",
+          "testOut": "D E A D S E A   C H A R L E S\nO   F   H   S   A   R   O   T\nM U R D O   T Y R E G A U G E\nI   I   R   O       O   D   V\nN I C O T I N I C   T H E M E\nI   A   F   M   H       S   N\nC O N J U G A L R I G H T S  \nK       S   R   Y   L       S\n  D I V E R T I S S E M E N T\nB   N       I   A   N   M   A\nI C T I C   N I L E G R E E N\nC   R   Y       I   A   R   D\nA N A E R O B E S   R A I T A\nR   I   I   O   E   R   T   R\nB E N T L E Y   S T Y M I E D",
+          "isValidator": true,
+          "needValidation": true
+        }
+      ],
+      "difficulty": "medium",
+      "constraints": "No duplicate words will be given.\n1 ≤ [[r]] ≤ 20\n1 ≤ [[c]] ≤ 20\n1 ≤ [[n]] < ([[r]] x [[c]])\n1 ≤ Length([[wd]]) ≤ 20\n[[wd]] consists of uppercase English letters only.\nThere will be at least one valid solution in each case.",
+      "coverBinaryId": 171448840574386,
+      "stubGenerator": "read r:int\nread c:int\nloop r read row:word(c)\nread n:int\nloop n read wd:word(20) \n\nwrite Alex here. I've got prom night covered. Just need you to take care of these crosswords.",
+      "inputDescription": "<<Line 1>>: An integer [[r]], representing the number of <<rows>> of the crossword board.\n<<Line 2>>: An integer [[c]], representing the number of <<columns>> of the crossword board.\n<<Next [[r]] Lines>>: Each line contains a string, representing one [[row]] of the crossword board.\n<<Next Line>>: An integer [[n]], representing the number of words to be arranged.\n<<Next [[n]] Lines>>: Each line contains a string, [[wd]], representing a word to be placed in the crossword.",
+      "solutionLanguage": "Python3",
+      "outputDescription": "<<[[r]] Lines>>: The solved crossword, with each cell separated by a single space. Preserve leading and trailing spaces to maintain exactly [[c]] columns.\nOR\n<<Line 1>>: A single integer representing the total number of valid arrangements."
+    },
+    "draft": false,
+    "readyForModeration": false,
+    "statementHTML": "<div class=\"statement-body\">\n<div class=\"statement-section statement-goal\">\n   <h2><span class=\"icon icon-goal\">&nbsp;</span><span>Goal </span></h2>\n   <span class=\"question-statement\">Alex has a crush on a girl who loves crossword puzzles. She's particularly impressed by players with a high rank in her favourite crossword game.<br><br>With prom night approaching, Alex has decided it's time to ask her out. He's got his suit ready, but he's still busy figuring out how to confess his feelings without making a mess of it. He barely has time to play crossword puzzles, so he's counting on his coding skills to help him out.<br><br>Alex has already written a program that predicts which words belong to a particular crossword board. Now, he needs your help arranging those words to complete the puzzles and level up his account before prom night!<br><br><strong>You are given a crossword board</strong> represented by a rectangular matrix of <var>r</var> rows and <var>c</var> columns. The board consists of two types of cells:<br>&bull; <const>#</const> represents a cell that <strong>must contain a letter</strong>.<br>&bull; <const>*</const> represents an empty space or void that <strong>cannot contain a letter</strong>.<br>Along with the board, you are <strong>given a list of <var>n</var> words</strong> predicted by Alex's program. <strong>Your task is to arrange these words into the crossword</strong>.<br><br>Words can be placed <strong>horizontally</strong> (left to right) or <strong>vertically</strong> (top to bottom).<br>Each word must be used exactly once and must occupy a continuous sequence of <const>#</const> cells.<br>When two words intersect, they must share the same letter at the intersection.<br><br>Some puzzles may have only one valid solution, while others may have multiple possible arrangements. If there is <strong>only</strong> one solution, output the completed crossword board. If multiple solutions exist, output the <strong>total number of possible arrangements</strong> instead. Alex will use this count to check the harder puzzles with his own program.<br><br>Help Alex get his crossword rank up before prom night. He's got a date to prepare for!</span>\n</div>\n<div class=\"statement-section statement-protocol\">\n   <div class=\"blk\">\n      <div class=\"title\">Input</div>\n      <div class=\"question-statement-input\"><strong>Line 1</strong>: An integer <var>r</var>, representing the number of <strong>rows</strong> of the crossword board.<br><strong>Line 2</strong>: An integer <var>c</var>, representing the number of <strong>columns</strong> of the crossword board.<br><strong>Next <var>r</var> Lines</strong>: Each line contains a string, representing one <var>row</var> of the crossword board.<br><strong>Next Line</strong>: An integer <var>n</var>, representing the number of words to be arranged.<br><strong>Next <var>n</var> Lines</strong>: Each line contains a string, <var>wd</var>, representing a word to be placed in the crossword.</div>\n   </div>\n   <div class=\"blk\">\n      <div class=\"title\">Output</div>\n      <div class=\"question-statement-output\"><strong><var>r</var> Lines</strong>: The solved crossword, with each cell separated by a single space. Preserve leading and trailing spaces to maintain exactly <var>c</var> columns.<br>OR<br><strong>Line 1</strong>: A single integer representing the total number of valid arrangements.</div>\n   </div>\n   <div class=\"blk\">\n      <div class=\"title\">Constraints</div>\n      <div class=\"question-statement-constraints\">No duplicate words will be given.<br>1 &le; <var>r</var> &le; 20<br>1 &le; <var>c</var> &le; 20<br>1 &le; <var>n</var> &lt; (<var>r</var> x <var>c</var>)<br>1 &le; Length(<var>wd</var>) &le; 20<br><var>wd</var> consists of uppercase English letters only.<br>There will be at least one valid solution in each case.</div>\n   </div>\n   <div class=\"blk\">\n      <div class=\"title\">Example</div>\n      <div class=\"statement-inout\">\n         <div class=\"statement-inout-in\">\n            <div class=\"title\">Input</div>\n            <pre class=\"question-statement-example-in\">4\n4\n####\n*#*#\n*#*#\n***#\n3\nCOOK\nORE\nKETO</pre>\n         </div>\n         <div class=\"statement-inout-out\">\n            <div class=\"title\">Output</div>\n            <pre class=\"question-statement-example-out\">C O O K\n  R   E\n  E   T\n      O</pre>\n         </div>\n      </div>\n   </div>\n</div>"
+  },
+  "avatar": 167450747097796,
+  "commentCount": 1,
+  "upVotes": 0,
+  "downVotes": 0,
+  "statusHistory": [],
+  "editable": true,
+  "draft": false,
+  "readyForModeration": false
+}
