@@ -1,0 +1,239 @@
+{
+  "id": 159702,
+  "activeVersion": 5,
+  "score": 1,
+  "votableId": 41166637,
+  "codingamerId": 1611699,
+  "views": 32,
+  "commentableId": 40991656,
+  "title": "Photo Finish",
+  "status": "PENDING",
+  "type": "PUZZLE_INOUT",
+  "nickname": "EpiFlop",
+  "publicHandle": "15970282b39580bf1e768ed27fcd6e58f05a1f",
+  "codingamerHandle": "34bb350837e98ea9ba84ce58b59819689961161",
+  "lastVersion": {
+    "version": 5,
+    "autocloseTime": 1799998815337,
+    "freezeTime": 1798011615337,
+    "data": {
+      "title": "Photo Finish",
+      "topics": [
+        {
+          "id": 86,
+          "handle": "simulation",
+          "category": "INTERMEDIATE",
+          "labelMap": {
+            "1": "Simulation",
+            "2": "Simulation"
+          },
+          "pageTitle": "Simulation: exercises and theory",
+          "puzzleCount": 60,
+          "parentTopicId": 42,
+          "contentDetailsId": 72
+        },
+        {
+          "id": 154,
+          "handle": "physics",
+          "category": "INTERMEDIATE",
+          "labelMap": {
+            "1": "Physics",
+            "2": "Physics"
+          },
+          "puzzleCount": 17,
+          "parentTopicId": 93
+        },
+        {
+          "id": 81,
+          "handle": "trigonometry",
+          "category": "INTERMEDIATE",
+          "labelMap": {
+            "1": "Trigonométrie",
+            "2": "Trigonometry"
+          },
+          "pageTitle": "Trigonometry: exercises and theory",
+          "puzzleCount": 19,
+          "parentTopicId": 43,
+          "contentDetailsId": 74
+        },
+        {
+          "id": 142,
+          "handle": "sorting",
+          "category": "FUNDAMENTALS",
+          "labelMap": {
+            "1": "Sorting",
+            "2": "Sorting"
+          },
+          "puzzleCount": 19,
+          "parentTopicId": 93
+        }
+      ],
+      "solution": "import math\n\nRADIUS = 600\n\n\ndef normalize(angle):\n    while angle > 180:\n        angle -= 360\n    while angle <= -180:\n        angle += 360\n    return angle\n\n\ndef round_half_away(value):\n    return int(math.floor(abs(value) + 0.5)) * (1 if value >= 0 else -1)\n\n\ndef truncate_friction(speed):\n    magnitude = abs(speed) * 85 // 100\n    return magnitude if speed >= 0 else -magnitude\n\n\nclass Racer:\n    def __init__(self, index, name, x, y, heading, thrust, turn_rate):\n        self.index = index\n        self.name = name\n        self.x = x\n        self.y = y\n        self.vx = 0\n        self.vy = 0\n        self.heading = float(heading)\n        self.thrust = thrust\n        self.turn_rate = turn_rate\n        self.passed = 0\n        self.finish = None\n\n    def play_turn(self, checkpoints, laps, turn):\n        cx, cy = checkpoints[(self.passed + 1) % len(checkpoints)]\n        target = math.degrees(math.atan2(cy - self.y, cx - self.x))\n        gap = normalize(target - self.heading)\n        power = 0 if abs(gap) > 90 else self.thrust\n        if abs(gap) <= self.turn_rate:\n            self.heading = target\n        else:\n            self.heading = normalize(self.heading + math.copysign(self.turn_rate, gap))\n        self.vx += round_half_away(power * math.cos(math.radians(self.heading)))\n        self.vy += round_half_away(power * math.sin(math.radians(self.heading)))\n        self.x += self.vx\n        self.y += self.vy\n        if (self.x - cx) ** 2 + (self.y - cy) ** 2 < RADIUS * RADIUS:\n            self.passed += 1\n            if self.passed == laps * len(checkpoints):\n                self.finish = (turn, (self.x - cx) ** 2 + (self.y - cy) ** 2, self.index)\n        self.vx = truncate_friction(self.vx)\n        self.vy = truncate_friction(self.vy)\n\n\ndef race(checkpoints, laps, racers):\n    turn = 0\n    while any(r.finish is None for r in racers):\n        turn += 1\n        for racer in racers:\n            if racer.finish is None:\n                racer.play_turn(checkpoints, laps, turn)\n    return sorted(racers, key=lambda r: r.finish)\n\n\ndef main():\n    c, laps = map(int, input().split())\n    checkpoints = [tuple(map(int, input().split())) for _ in range(c)]\n    n = int(input())\n    racers = []\n    for i in range(n):\n        name, *values = input().split()\n        racers.append(Racer(i, name, *map(int, values)))\n    for racer in race(checkpoints, laps, racers):\n        print(racer.name, racer.finish[0])\n\n\nif __name__ == \"__main__\":\n    main()\n",
+      "statement": "Hoverbike racing is the loudest sport of the outer colonies. Racers fly around a track of floating buoys, and the only question anyone asks afterwards is: who crossed the line first? Tonight the finish camera broke down, but the telemetry survived. \n<<Simulate the race and output the final ranking.>>\n\n<<Track>>\nThe track has [[C]] buoys numbered {{0}} to [[C]]-1. A racer passes a buoy when, at the end of its move, its squared distance to the buoy is strictly less than {{600}}², i.e. ([[x]] - [[bx]])² + ([[y]] - [[by]])² < {{360000}}.\nRacers must pass the buoys in order {{1}}, {{2}}, ..., [[C]]-1, then {{0}}: that is one lap. A racer only checks the next buoy it must pass. The race lasts [[L]] laps: a racer finishes when it passes buoy {{0}} for the [[L]]-th time. Racers start near buoy {{0}}, which does not count at the start: their first target is buoy {{1}}.\n\n<<Racers>>\nEach racer has a position ([[x]], [[y]]) and a speed ([[vx]], [[vy]]), always integers, the speed starting at ({{0}}, {{0}}). It also has a [[heading]], an angle in degrees (an integer at the start), a thrust [[P]] and a turn rate [[T]] in degrees.\nEvery racer flies on autopilot towards the next buoy it must pass. Racers fly through each other: there are no collisions.\n\n<<One turn>>\nTurns are numbered from {{1}}. On each turn, every racer that has not finished does, in this order:\n1. <<Aim>>: [[a]] is the angle in degrees of the vector from the racer to its next buoy (atan2([[by]] - [[y]], [[bx]] - [[x]])), and [[g]] = [[a]] - [[heading]], brought into ]{{-180}}, {{180}}] by adding or subtracting {{360}}.\n2. <<Throttle>>: if |[[g]]| > {{90}}, the [[power]] is {{0}} this turn; otherwise it is [[P]].\n3. <<Turn>>: if |[[g]]| ≤ [[T]], the [[heading]] becomes [[a]]; otherwise the [[heading]] turns by [[T]] degrees towards [[a]] ([[heading]] + [[T]] if [[g]] > {{0}}, [[heading]] - [[T]] otherwise).\n4. <<Accelerate>>: with the new [[heading]], [[vx]] += [[power]] × cos([[heading]]) and [[vy]] += [[power]] × sin([[heading]]), each term rounded to the nearest integer.\n5. <<Move>>: [[x]] += [[vx]] and [[y]] += [[vy]].\n6. <<Buoy>>: if the racer is now close enough to its next buoy, it passes the buoy. If that was its last buoy, the racer finishes on this turn and leaves the track.\n7. <<Friction>>: [[vx]] and [[vy]] are multiplied by {{0.85}} and truncated towards zero (e.g. {{26.35}} becomes {{26}}, {{-26.35}} becomes {{-26}}).\n\nUse 64-bit floating-point numbers for the angles. The test cases are chosen so that rounding errors never change the result: no rounding ever falls on a half, and [[g]] is never close to ±{{90}}, ±[[T]] or {{180}}.\n\n<<Ranking>>\nRacers are ranked by finishing turn. Racers who finish on the same turn are separated as the finish camera would have done: the one whose squared distance to buoy {{0}}, after the move of the finishing turn, is the smallest ranks first. If that distance is also equal, the racer given first in the input ranks first.\n\n<<Example>>\nComet starts at (3000, 3000) with heading {{0}}, [[P]] = {{100}} and [[T]] = {{18}}. Its first target is buoy 1 at (9000, 6000).\nTurn 1: [[a]] = 26.57 and [[g]] = 26.57 > 18, so the [[heading]] becomes 18. The speed becomes (round(95.11), round(30.90)) = (95, 31), Comet moves to (3095, 3031), and friction leaves the speed at (80, 26).\nTurn 2: [[a]] = 26.69 and [[g]] = 8.69 ≤ 18, so the [[heading]] becomes 26.69. The speed becomes (80 + 89, 26 + 45) = (169, 71), Comet moves to (3264, 3102), and friction leaves (143, 60).",
+      "testCases": [
+        {
+          "title": "Example",
+          "isTest": true,
+          "testIn": "2 1\n3000 3000\n9000 6000\n1\nComet 3000 3000 0 100 18",
+          "testOut": "Comet 41",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Example validator",
+          "isTest": false,
+          "testIn": "2 1\n12000 2500\n5000 6500\n1\nVega 12000 2500 170 90 18",
+          "testOut": "Vega 48",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Two racers",
+          "isTest": true,
+          "testIn": "3 1\n13736 4514\n11974 7228\n2624 4224\n2\nDraco 13765 4233 66 54 29\nVega 13833 4511 123 63 29",
+          "testOut": "Vega 78\nDraco 88",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Two racers validator",
+          "isTest": false,
+          "testIn": "3 1\n2586 5245\n11240 7390\n7300 3440\n2\nQuasar 2290 4980 178 93 23\nLyra 2780 5276 8 64 10",
+          "testOut": "Quasar 70\nLyra 71",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Sharp turns",
+          "isTest": true,
+          "testIn": "4 1\n1147 1428\n14447 2092\n6576 2958\n12088 4150\n2\nRigel 1126 1494 61 81 7\nVega 1035 1122 195 80 7",
+          "testOut": "Rigel 137\nVega 156",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Sharp turns validator",
+          "isTest": false,
+          "testIn": "4 1\n11511 3478\n2932 5996\n11347 7205\n3347 2047\n2\nLyra 11133 3612 310 94 9\nVega 11346 3235 131 83 8",
+          "testOut": "Lyra 120\nVega 131",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Wrong way",
+          "isTest": true,
+          "testIn": "3 1\n11467 2039\n6116 1682\n5597 6878\n2\nRigel 11167 2239 353 89 20\nLyra 11767 1839 12 79 13",
+          "testOut": "Rigel 54\nLyra 69",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Wrong way validator",
+          "isTest": false,
+          "testIn": "3 1\n14670 4021\n8957 6191\n4675 5176\n2\nPulsar 14370 4221 343 97 20\nVega 14970 3821 346 77 16",
+          "testOut": "Pulsar 56\nVega 67",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Three laps",
+          "isTest": true,
+          "testIn": "3 3\n7717 4423\n8599 6809\n5051 5156\n3\nSirius 7590 4371 174 42 18\nRigel 7948 4090 42 47 20\nQuasar 7639 4328 312 94 29",
+          "testOut": "Quasar 110\nRigel 154\nSirius 173",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Three laps validator",
+          "isTest": false,
+          "testIn": "3 3\n2655 5633\n7157 2984\n9400 6510\n3\nPulsar 2365 5955 358 67 27\nOrion 2234 5823 348 42 11\nSirius 2935 5729 349 92 25",
+          "testOut": "Sirius 163\nPulsar 172\nOrion 249",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Photo finish",
+          "isTest": true,
+          "testIn": "4 1\n12964 3569\n2805 7172\n4673 1032\n2939 4230\n2\nLyra 12581 3377 15 90 17\nSirius 13045 3722 15 90 17",
+          "testOut": "Sirius 104\nLyra 104",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Photo finish validator",
+          "isTest": false,
+          "testIn": "4 1\n12158 1532\n2489 3826\n12081 4447\n5183 6990\n2\nSirius 12154 1183 289 62 19\nPulsar 12524 1628 289 62 19",
+          "testOut": "Pulsar 137\nSirius 137",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Dead heat",
+          "isTest": true,
+          "testIn": "2 1\n3260 3424\n8652 3424\n3\nSirius 3097 3601 90 84 17\nNova 3517 3398 208 67 20\nDraco 3097 3247 270 84 17",
+          "testOut": "Sirius 42\nDraco 42\nNova 47",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Dead heat validator",
+          "isTest": false,
+          "testIn": "2 1\n4209 4453\n10847 4453\n3\nZephyr 4253 4787 90 87 14\nNova 4295 4262 76 97 27\nComet 4253 4119 270 87 14",
+          "testOut": "Nova 38\nZephyr 46\nComet 46",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Grand prix",
+          "isTest": true,
+          "testIn": "6 2\n10310 4526\n4331 6918\n12121 6637\n5769 2633\n12549 1342\n14523 5849\n4\nZephyr 9989 4374 56 65 27\nVega 10240 4195 219 84 19\nNova 10285 4599 237 44 23\nRigel 10453 4880 175 75 14",
+          "testOut": "Vega 259\nZephyr 278\nRigel 286\nNova 359",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Grand prix validator",
+          "isTest": false,
+          "testIn": "6 2\n3530 7618\n11933 2617\n1947 4243\n10754 6204\n7150 1059\n7119 7843\n4\nDraco 3734 7187 60 86 21\nSirius 3544 8014 231 72 18\nVega 3267 7249 98 84 27\nPulsar 3671 7980 196 95 12",
+          "testOut": "Vega 294\nDraco 299\nPulsar 337\nSirius 341",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Full grid",
+          "isTest": true,
+          "testIn": "8 3\n7011 2830\n4042 3099\n1324 4805\n10321 5459\n8143 7864\n13461 1159\n14112 5903\n9976 1098\n6\nNova 6589 3214 15 74 20\nDraco 7177 3179 313 58 21\nLyra 7372 3123 264 95 22\nRigel 6833 3208 334 56 22\nSirius 6715 3065 128 98 25\nZephyr 6805 2680 342 90 24",
+          "testOut": "Sirius 448\nLyra 463\nZephyr 463\nNova 513\nDraco 548\nRigel 553",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Full grid validator",
+          "isTest": false,
+          "testIn": "8 3\n8136 4705\n5585 4016\n9210 1820\n14949 6291\n11678 4050\n11523 6553\n1170 4003\n3562 1497\n6\nHalley 8577 4453 260 94 30\nVega 8516 4448 321 100 17\nNova 8254 4584 313 76 25\nZephyr 8493 4947 295 55 14\nDraco 8299 5056 289 56 28\nRigel 8485 5001 105 44 30",
+          "testOut": "Halley 393\nVega 444\nNova 448\nDraco 513\nZephyr 586\nRigel 586",
+          "isValidator": true,
+          "needValidation": true
+        }
+      ],
+      "difficulty": "medium",
+      "constraints": "2 ≤ [[C]] ≤ 8\n1 ≤ [[L]] ≤ 3\n1 ≤ [[N]] ≤ 6\n0 ≤ [[bx]] ≤ 16000 and 0 ≤ [[by]] ≤ 9000\nTwo buoys are more than 2000 apart\n0 ≤ [[x]] ≤ 16000 and 0 ≤ [[y]] ≤ 9000\n0 ≤ [[heading]] ≤ 359\n1 ≤ [[P]] ≤ 100\n1 ≤ [[T]] ≤ 90\n[[name]] has 1 to 10 letters, and names are distinct\nEvery racer finishes within 600 turns",
+      "coverBinaryId": 172079747662099,
+      "stubGenerator": "read C:int L:int\nloop C read bx:int by:int\nread N:int\nloop N read name:word(10) x:int y:int heading:int P:int T:int\nloop N write Comet 41\n\nSTATEMENT\nSimulate a hoverbike race and rank the racers.\n\nINPUT\nC: the number of buoys\nL: the number of laps\nbx: x-coordinate of a buoy\nby: y-coordinate of a buoy\nN: the number of racers\nname: the name of a racer\nx: starting x-coordinate of the racer\ny: starting y-coordinate of the racer\nheading: starting heading of the racer, in degrees\nP: thrust of the racer\nT: turn rate of the racer, in degrees\n\nOUTPUT\nThe name of a racer and its finishing turn, from first to last",
+      "inputDescription": "<<Line 1>>: two space-separated integers [[C]] and [[L]], the number of buoys and the number of laps.\n<<Next [[C]] lines>>: two space-separated integers [[bx]] and [[by]], the position of a buoy, from buoy {{0}} to buoy [[C]]-1.\n<<Next line>>: an integer [[N]], the number of racers.\n<<Next [[N]] lines>>: a word [[name]] and five space-separated integers [[x]] [[y]] [[heading]] [[P]] [[T]]: the name, starting position, starting heading in degrees, thrust and turn rate in degrees of a racer.",
+      "solutionLanguage": "Python3",
+      "outputDescription": "<<[[N]] lines>>: the ranking, from first to last: the [[name]] of a racer and its finishing turn, separated by a space."
+    },
+    "draft": false,
+    "readyForModeration": true,
+    "statementHTML": "<div class=\"statement-body\">\n<div class=\"statement-section statement-goal\">\n   <h2><span class=\"icon icon-goal\">&nbsp;</span><span>Goal </span></h2>\n   <span class=\"question-statement\">Hoverbike racing is the loudest sport of the outer colonies. Racers fly around a track of floating buoys, and the only question anyone asks afterwards is: who crossed the line first? Tonight the finish camera broke down, but the telemetry survived. <br><strong>Simulate the race and output the final ranking.</strong><br><br><strong>Track</strong><br>The track has <var>C</var> buoys numbered <const>0</const> to <var>C</var>-1. A racer passes a buoy when, at the end of its move, its squared distance to the buoy is strictly less than <const>600</const>&sup2;, i.e. (<var>x</var> - <var>bx</var>)&sup2; + (<var>y</var> - <var>by</var>)&sup2; &lt; <const>360000</const>.<br>Racers must pass the buoys in order <const>1</const>, <const>2</const>, ..., <var>C</var>-1, then <const>0</const>: that is one lap. A racer only checks the next buoy it must pass. The race lasts <var>L</var> laps: a racer finishes when it passes buoy <const>0</const> for the <var>L</var>-th time. Racers start near buoy <const>0</const>, which does not count at the start: their first target is buoy <const>1</const>.<br><br><strong>Racers</strong><br>Each racer has a position (<var>x</var>, <var>y</var>) and a speed (<var>vx</var>, <var>vy</var>), always integers, the speed starting at (<const>0</const>, <const>0</const>). It also has a <var>heading</var>, an angle in degrees (an integer at the start), a thrust <var>P</var> and a turn rate <var>T</var> in degrees.<br>Every racer flies on autopilot towards the next buoy it must pass. Racers fly through each other: there are no collisions.<br><br><strong>One turn</strong><br>Turns are numbered from <const>1</const>. On each turn, every racer that has not finished does, in this order:<br>1. <strong>Aim</strong>: <var>a</var> is the angle in degrees of the vector from the racer to its next buoy (atan2(<var>by</var> - <var>y</var>, <var>bx</var> - <var>x</var>)), and <var>g</var> = <var>a</var> - <var>heading</var>, brought into ]<const>-180</const>, <const>180</const>] by adding or subtracting <const>360</const>.<br>2. <strong>Throttle</strong>: if |<var>g</var>| &gt; <const>90</const>, the <var>power</var> is <const>0</const> this turn; otherwise it is <var>P</var>.<br>3. <strong>Turn</strong>: if |<var>g</var>| &le; <var>T</var>, the <var>heading</var> becomes <var>a</var>; otherwise the <var>heading</var> turns by <var>T</var> degrees towards <var>a</var> (<var>heading</var> + <var>T</var> if <var>g</var> &gt; <const>0</const>, <var>heading</var> - <var>T</var> otherwise).<br>4. <strong>Accelerate</strong>: with the new <var>heading</var>, <var>vx</var> += <var>power</var> &times; cos(<var>heading</var>) and <var>vy</var> += <var>power</var> &times; sin(<var>heading</var>), each term rounded to the nearest integer.<br>5. <strong>Move</strong>: <var>x</var> += <var>vx</var> and <var>y</var> += <var>vy</var>.<br>6. <strong>Buoy</strong>: if the racer is now close enough to its next buoy, it passes the buoy. If that was its last buoy, the racer finishes on this turn and leaves the track.<br>7. <strong>Friction</strong>: <var>vx</var> and <var>vy</var> are multiplied by <const>0.85</const> and truncated towards zero (e.g. <const>26.35</const> becomes <const>26</const>, <const>-26.35</const> becomes <const>-26</const>).<br><br>Use 64-bit floating-point numbers for the angles. The test cases are chosen so that rounding errors never change the result: no rounding ever falls on a half, and <var>g</var> is never close to &plusmn;<const>90</const>, &plusmn;<var>T</var> or <const>180</const>.<br><br><strong>Ranking</strong><br>Racers are ranked by finishing turn. Racers who finish on the same turn are separated as the finish camera would have done: the one whose squared distance to buoy <const>0</const>, after the move of the finishing turn, is the smallest ranks first. If that distance is also equal, the racer given first in the input ranks first.<br><br><strong>Example</strong><br>Comet starts at (3000, 3000) with heading <const>0</const>, <var>P</var> = <const>100</const> and <var>T</var> = <const>18</const>. Its first target is buoy 1 at (9000, 6000).<br>Turn 1: <var>a</var> = 26.57 and <var>g</var> = 26.57 &gt; 18, so the <var>heading</var> becomes 18. The speed becomes (round(95.11), round(30.90)) = (95, 31), Comet moves to (3095, 3031), and friction leaves the speed at (80, 26).<br>Turn 2: <var>a</var> = 26.69 and <var>g</var> = 8.69 &le; 18, so the <var>heading</var> becomes 26.69. The speed becomes (80 + 89, 26 + 45) = (169, 71), Comet moves to (3264, 3102), and friction leaves (143, 60).</span>\n</div>\n<div class=\"statement-section statement-protocol\">\n   <div class=\"blk\">\n      <div class=\"title\">Input</div>\n      <div class=\"question-statement-input\"><strong>Line 1</strong>: two space-separated integers <var>C</var> and <var>L</var>, the number of buoys and the number of laps.<br><strong>Next <var>C</var> lines</strong>: two space-separated integers <var>bx</var> and <var>by</var>, the position of a buoy, from buoy <const>0</const> to buoy <var>C</var>-1.<br><strong>Next line</strong>: an integer <var>N</var>, the number of racers.<br><strong>Next <var>N</var> lines</strong>: a word <var>name</var> and five space-separated integers <var>x</var> <var>y</var> <var>heading</var> <var>P</var> <var>T</var>: the name, starting position, starting heading in degrees, thrust and turn rate in degrees of a racer.</div>\n   </div>\n   <div class=\"blk\">\n      <div class=\"title\">Output</div>\n      <div class=\"question-statement-output\"><strong><var>N</var> lines</strong>: the ranking, from first to last: the <var>name</var> of a racer and its finishing turn, separated by a space.</div>\n   </div>\n   <div class=\"blk\">\n      <div class=\"title\">Constraints</div>\n      <div class=\"question-statement-constraints\">2 &le; <var>C</var> &le; 8<br>1 &le; <var>L</var> &le; 3<br>1 &le; <var>N</var> &le; 6<br>0 &le; <var>bx</var> &le; 16000 and 0 &le; <var>by</var> &le; 9000<br>Two buoys are more than 2000 apart<br>0 &le; <var>x</var> &le; 16000 and 0 &le; <var>y</var> &le; 9000<br>0 &le; <var>heading</var> &le; 359<br>1 &le; <var>P</var> &le; 100<br>1 &le; <var>T</var> &le; 90<br><var>name</var> has 1 to 10 letters, and names are distinct<br>Every racer finishes within 600 turns</div>\n   </div>\n   <div class=\"blk\">\n      <div class=\"title\">Example</div>\n      <div class=\"statement-inout\">\n         <div class=\"statement-inout-in\">\n            <div class=\"title\">Input</div>\n            <pre class=\"question-statement-example-in\">2 1\n3000 3000\n9000 6000\n1\nComet 3000 3000 0 100 18</pre>\n         </div>\n         <div class=\"statement-inout-out\">\n            <div class=\"title\">Output</div>\n            <pre class=\"question-statement-example-out\">Comet 41</pre>\n         </div>\n      </div>\n   </div>\n</div>"
+  },
+  "avatar": 15684668176220,
+  "commentCount": 8,
+  "upVotes": 1,
+  "downVotes": 0,
+  "statusHistory": [],
+  "editable": true,
+  "draft": false,
+  "readyForModeration": true
+}
