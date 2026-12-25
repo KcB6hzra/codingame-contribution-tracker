@@ -1,0 +1,277 @@
+{
+  "id": 160131,
+  "activeVersion": 4,
+  "score": 0,
+  "votableId": 41254655,
+  "codingamerId": 1134860,
+  "views": 11,
+  "commentableId": 41079474,
+  "title": "Baggage Carousel",
+  "status": "PENDING",
+  "type": "PUZZLE_INOUT",
+  "nickname": "tomsi",
+  "publicHandle": "1601313a90b7fbd36caefc83d7cc6eceac8bbc",
+  "codingamerHandle": "dc0a87b363654a6f1964d254cbc389b30684311",
+  "lastVersion": {
+    "version": 4,
+    "autocloseTime": 1800756912970,
+    "data": {
+      "title": "Baggage Carousel",
+      "topics": [
+        {
+          "id": 86,
+          "handle": "simulation",
+          "category": "INTERMEDIATE",
+          "labelMap": {
+            "1": "Simulation",
+            "2": "Simulation"
+          },
+          "pageTitle": "Simulation: exercises and theory",
+          "puzzleCount": 60,
+          "parentTopicId": 42,
+          "contentDetailsId": 72
+        },
+        {
+          "id": 47,
+          "handle": "arrays",
+          "category": "FUNDAMENTALS",
+          "labelMap": {
+            "1": "Tableaux",
+            "2": "Arrays"
+          },
+          "pageTitle": "Arrays: exercises and theory",
+          "puzzleCount": 50,
+          "parentTopicId": 40,
+          "contentDetailsId": 78
+        },
+        {
+          "id": 51,
+          "handle": "queues",
+          "category": "FUNDAMENTALS",
+          "labelMap": {
+            "1": "Files",
+            "2": "Queues"
+          },
+          "pageTitle": "Queues: exercises and theory",
+          "puzzleCount": 6,
+          "parentTopicId": 40,
+          "contentDetailsId": 97
+        }
+      ],
+      "solution": "const [L, N, B] = readline().split(' ').map(Number);\n\nconst passengers = [];\nconst byName = {};\nfor (let i = 0; i < N; i++) {\n    const [name, position, arrival] = readline().split(' ');\n    const p = { name, position: Number(position), arrival: Number(arrival), missing: 0 };\n    passengers.push(p);\n    byName[name] = p;\n}\n\nconst chute = readline().split(' ');\nfor (const owner of chute) byName[owner].missing++;\n\nconst belt = new Array(L).fill(null); // belt[i] = owner of the bag in slot i\nlet next = 0;                         // index of the next bag in the chute\nlet left = 0;                         // number of passengers who already left\n\nfor (let minute = 1; left < N; minute++) {\n    // 1. The belt moves by one slot\n    belt.unshift(belt.pop());\n\n    // 2. The next bag drops if slot 0 is free\n    if (belt[0] === null && next < B) belt[0] = chute[next++];\n\n    // 3. Passengers take their bags\n    for (const p of passengers) {\n        if (p.arrival <= minute && belt[p.position] === p.name) {\n            belt[p.position] = null;\n            p.missing--;\n            if (p.missing === 0) {\n                console.log(`${p.name} ${minute}`);\n                left++;\n            }\n        }\n    }\n}",
+      "statement": "Passengers collect their bags from a circular baggage carousel. Determine the order in which the passengers leave and the minute at which each of them leaves.\n\n<<Carousel>>\nThe carousel has [[L]] slots numbered from {{0}} to [[L]]-1. All slots are empty at the beginning. [[B]] bags wait in a chute above slot {{0}} and drop in the given order.\n\n<<Passengers>>\nEach passenger stands at a fixed [[position]], in front of the slot with that number, and is present from minute [[arrival]] on (inclusive). Several passengers can share the same position. A passenger leaves at the minute they take their last bag.\n\n<<Each minute>>\nMinutes are counted from {{1}}. During each minute, these steps happen in this order:\n1. Every bag on the carousel moves to the next slot. A bag in slot [[L]]-1 moves to slot {{0}}.\n2. If slot {{0}} is empty, the next bag from the chute drops into it. If slot {{0}} is occupied, no bag drops during this minute.\n3. Each passenger who is present takes the bag in front of them if it is their own.\n\n<<Example>>\n[[L]] = {{5}}, Ben stands at position {{4}}, Ana at position {{2}}, both are present from minute {{1}}. The bags belong to Ana, Ben, Ana.\nMinute {{1}}: Ana's first bag drops into slot {{0}}.\nMinute {{2}}: Ana's first bag moves to slot {{1}}, Ben's bag drops.\nMinute {{3}}: Ana takes her first bag at slot {{2}}, her second bag drops.\nMinute {{5}}: Ana takes her second bag at slot {{2}} and leaves.\nMinute {{6}}: Ben takes his bag at slot {{4}} and leaves.",
+      "testCases": [
+        {
+          "title": "Example",
+          "isTest": true,
+          "testIn": "5 2 3\nBen 4 1\nAna 2 1\nAna Ben Ana",
+          "testOut": "Ana 5\nBen 6",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Validator 1",
+          "isTest": false,
+          "testIn": "6 2 3\nTom 5 1\nEva 3 1\nEva Tom Eva",
+          "testOut": "Eva 6\nTom 7",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Right below the chute",
+          "isTest": true,
+          "testIn": "4 2 3\nMia 0 1\nLeo 1 1\nMia Leo Mia",
+          "testOut": "Mia 3\nLeo 3",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Validator 2",
+          "isTest": false,
+          "testIn": "5 2 4\nKai 0 1\nIda 2 1\nIda Kai Kai Ida",
+          "testOut": "Kai 3\nIda 6",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Late passengers",
+          "isTest": true,
+          "testIn": "6 3 3\nNora 3 9\nHugo 5 1\nLina 1 20\nNora Hugo Lina",
+          "testOut": "Hugo 7\nNora 10\nLina 22",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Validator 3",
+          "isTest": false,
+          "testIn": "7 3 3\nOmar 2 24\nPia 6 1\nSam 4 12\nOmar Pia Sam",
+          "testOut": "Pia 8\nSam 14\nOmar 24",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Arriving just in time",
+          "isTest": true,
+          "testIn": "8 3 3\nEmma 3 4\nFinn 5 8\nJade 2 5\nEmma Finn Jade",
+          "testOut": "Emma 4\nJade 5\nFinn 15",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Validator 4",
+          "isTest": false,
+          "testIn": "9 3 3\nLuca 4 5\nRosa 6 9\nUma 1 4\nLuca Rosa Uma",
+          "testOut": "Uma 4\nLuca 5\nRosa 17",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Blocked chute",
+          "isTest": true,
+          "testIn": "3 2 5\nZoe 1 10\nMax 2 1\nZoe Zoe Max Zoe Max",
+          "testOut": "Zoe 12\nMax 14",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Validator 5",
+          "isTest": false,
+          "testIn": "4 2 6\nIvy 2 13\nRob 3 1\nIvy Rob Ivy Ivy Rob Ivy",
+          "testOut": "Rob 9\nIvy 16",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Same minute",
+          "isTest": true,
+          "testIn": "6 4 4\nVera 4 1\nCarl 3 1\nDana 2 1\nAlan 5 1\nAlan Vera Carl Dana",
+          "testOut": "Vera 6\nCarl 6\nDana 6\nAlan 6",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Validator 6",
+          "isTest": false,
+          "testIn": "7 4 4\nPaul 5 1\nOlga 3 1\nQuinn 4 1\nBo 6 1\nBo Paul Quinn Olga",
+          "testOut": "Paul 7\nOlga 7\nQuinn 7\nBo 7",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Same position",
+          "isTest": true,
+          "testIn": "5 3 5\nIgor 3 1\nElif 3 7\nNoah 3 1\nElif Noah Igor Elif Noah",
+          "testOut": "Igor 6\nNoah 8\nElif 9",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Validator 7",
+          "isTest": false,
+          "testIn": "6 3 6\nHana 4 1\nMilo 4 11\nAya 4 1\nMilo Aya Hana Aya Milo Hana",
+          "testOut": "Aya 8\nHana 10\nMilo 15",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Smallest carousel",
+          "isTest": true,
+          "testIn": "2 4 9\nRosa 0 4\nDana 1 6\nIvan 0 10\nEva 0 1\nIvan Dana Ivan Ivan Dana Eva Rosa Eva Dana",
+          "testOut": "Ivan 12\nRosa 15\nEva 16\nDana 18",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Validator 8",
+          "isTest": false,
+          "testIn": "2 4 10\nInes 1 7\nHana 0 8\nSam 1 8\nKira 1 1\nKira Sam Hana Ines Sam Sam Ines Hana Ines Kira",
+          "testOut": "Sam 13\nHana 14\nInes 16\nKira 17",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Everyone is late",
+          "isTest": true,
+          "testIn": "5 3 8\nKira 2 40\nJonas 0 42\nInes 4 41\nKira Jonas Ines Kira Jonas Ines Kira Jonas",
+          "testOut": "Kira 46\nJonas 46\nInes 47",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Validator 9",
+          "isTest": false,
+          "testIn": "6 3 9\nGoran 3 50\nFreya 0 53\nDiego 5 51\nFreya Goran Diego Freya Goran Diego Goran Freya Diego",
+          "testOut": "Goran 56\nFreya 58\nDiego 61",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Busy flight",
+          "isTest": true,
+          "testIn": "15 10 40\nElif 14 11\nHana 3 58\nJade 12 42\nIgor 3 42\nQuinn 5 28\nPaul 0 45\nAnna 8 9\nJonas 10 18\nSofia 1 33\nBo 9 29\nQuinn Sofia Anna Bo Sofia Elif Hana Quinn Jonas Jade Anna Bo Sofia Bo Jade Elif Jade Elif Jade Igor Jade Igor Bo Igor Hana Paul Igor Jonas Sofia Sofia Hana Igor Anna Jonas Igor Elif Jonas Elif Jade Quinn",
+          "testOut": "Paul 46\nBo 51\nSofia 52\nIgor 60\nAnna 63\nQuinn 68\nJonas 69\nHana 71\nJade 74\nElif 75",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Validator 10",
+          "isTest": false,
+          "testIn": "16 10 42\nInes 4 23\nMilo 1 1\nGoran 10 29\nDana 10 40\nEva 14 46\nMaya 10 24\nAda 2 9\nCarl 13 37\nHana 12 17\nFreya 13 15\nMilo Hana Dana Freya Milo Hana Maya Carl Goran Goran Freya Eva Freya Goran Ines Eva Ada Hana Milo Carl Milo Dana Ines Freya Dana Milo Milo Goran Maya Dana Dana Hana Freya Ada Hana Ines Goran Ines Freya Freya Ada Ada",
+          "testOut": "Milo 40\nMaya 51\nCarl 51\nDana 55\nInes 56\nEva 58\nAda 58\nGoran 61\nHana 61\nFreya 67",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Long carousel",
+          "isTest": true,
+          "testIn": "100 20 60\nIda 49 31\nInes 81 140\nQuinn 67 185\nDiego 36 102\nBo 98 154\nGrace 48 66\nAda 16 41\nCarl 27 160\nPia 68 244\nHana 91 61\nPaul 92 210\nIgor 84 73\nChloe 92 207\nLuca 47 112\nMilo 80 43\nGoran 58 150\nRosa 94 94\nKai 92 35\nSam 79 229\nOscar 43 294\nAda Paul Grace Paul Paul Rosa Ines Ida Grace Carl Luca Oscar Igor Pia Ines Kai Grace Kai Paul Quinn Ada Quinn Oscar Ada Rosa Diego Diego Chloe Bo Ida Ida Sam Goran Milo Oscar Quinn Igor Chloe Pia Igor Diego Ada Luca Carl Carl Ada Goran Luca Igor Luca Milo Luca Milo Ada Quinn Grace Hana Chloe Bo Sam",
+          "testOut": "Ida 80\nKai 110\nRosa 119\nIgor 133\nMilo 133\nAda 140\nHana 148\nGrace 165\nDiego 177\nInes 196\nLuca 199\nGoran 205\nQuinn 222\nBo 227\nCarl 237\nChloe 250\nPaul 297\nPia 307\nSam 311\nOscar 378",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Validator 11",
+          "isTest": false,
+          "testIn": "98 20 62\nBen 83 88\nAlan 66 155\nDana 45 122\nSam 75 92\nKira 53 245\nQuinn 12 261\nCarl 71 41\nMia 41 258\nAya 33 162\nNina 13 293\nRosa 58 112\nIda 35 179\nPia 57 286\nLina 3 252\nNora 64 45\nSofia 40 79\nErik 2 132\nIgor 53 152\nNoah 72 157\nAmir 16 176\nAmir Lina Rosa Mia Dana Lina Lina Rosa Noah Lina Quinn Carl Ida Erik Erik Rosa Nina Dana Igor Carl Dana Kira Alan Erik Igor Nina Pia Lina Quinn Alan Mia Rosa Sofia Sam Mia Kira Ida Dana Ida Sam Ben Lina Mia Erik Noah Lina Aya Quinn Nina Alan Lina Nora Aya Alan Kira Amir Alan Carl Carl Nora Sam Sam",
+          "testOut": "Ben 124\nNora 124\nCarl 130\nSam 137\nSofia 171\nIgor 176\nDana 181\nAya 184\nRosa 188\nNoah 215\nAlan 221\nErik 222\nAmir 268\nIda 270\nKira 304\nMia 339\nLina 348\nQuinn 354\nNina 356\nPia 378",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Rush hour",
+          "isTest": true,
+          "testIn": "40 50 500\nInes 1 24\nAnna 16 969\nQuinn 19 542\nIgor 18 991\nRosa 25 566\nHana 37 690\nGrace 30 130\nKira 32 779\nJonas 10 80\nAmir 8 937\nLara 25 444\nOmar 39 766\nElif 23 339\nDiego 5 26\nBo 14 220\nFreya 34 120\nAya 29 572\nOlga 8 12\nCarl 8 366\nSofia 32 45\nKai 12 853\nEva 28 358\nAlan 10 524\nMilo 35 850\nDana 8 322\nMia 16 907\nBen 38 431\nIvan 27 331\nGoran 28 208\nNoah 0 181\nPia 5 108\nHugo 26 477\nLeo 17 664\nNina 38 979\nIda 22 852\nErik 3 472\nMaya 25 424\nJade 35 293\nLina 3 38\nOscar 19 19\nNora 9 258\nFinn 28 542\nSam 22 747\nAda 29 978\nUma 6 253\nLuca 6 107\nChloe 30 188\nPaul 25 308\nTom 22 899\nEmma 34 185\nLara Sofia Anna Uma Kira Chloe Oscar Freya Leo Aya Omar Jonas Nina Lara Tom Eva Lina Oscar Freya Goran Tom Igor Olga Sofia Ida Lina Nora Milo Grace Chloe Olga Diego Ada Omar Ivan Jonas Ida Erik Dana Maya Goran Amir Sam Diego Chloe Chloe Grace Mia Anna Bo Maya Ida Quinn Sam Maya Hugo Tom Grace Omar Milo Pia Diego Jade Maya Anna Milo Noah Maya Pia Rosa Quinn Ida Amir Noah Finn Jade Aya Tom Pia Igor Omar Chloe Leo Jonas Ivan Uma Emma Eva Tom Anna Hugo Uma Hana Dana Ida Kira Kai Emma Aya Nora Olga Diego Dana Ivan Noah Amir Rosa Sofia Eva Milo Tom Pia Grace Noah Lara Igor Alan Bo Milo Emma Kai Milo Finn Ada Noah Emma Ida Hana Finn Rosa Chloe Noah Anna Uma Lara Erik Leo Luca Noah Amir Chloe Dana Bo Sam Uma Ada Finn Chloe Omar Ida Lina Pia Kai Aya Nina Aya Finn Pia Dana Goran Sofia Carl Diego Ben Aya Ben Emma Ines Diego Alan Luca Grace Anna Igor Amir Jonas Dana Ben Eva Hana Milo Kai Pia Noah Rosa Bo Ida Oscar Dana Emma Ines Olga Bo Lina Ines Alan Ada Dana Igor Bo Emma Uma Carl Dana Aya Lara Oscar Amir Ben Kai Alan Nina Hugo Oscar Emma Grace Elif Bo Diego Aya Milo Sam Nora Aya Bo Oscar Ada Jonas Lina Mia Luca Hugo Lina Maya Tom Sofia Emma Ben Carl Pia Nina Carl Aya Mia Freya Tom Dana Mia Ben Paul Lara Bo Hugo Nina Kai Diego Elif Ada Kira Ada Anna Freya Quinn Carl Ben Jade Kai Anna Jonas Rosa Kira Grace Nina Nora Sam Kira Kai Anna Kira Aya Omar Noah Freya Milo Kira Nora Eva Paul Bo Maya Rosa Aya Ben Milo Omar Kai Tom Pia Chloe Amir Milo Quinn Ida Emma Kai Oscar Elif Nina Olga Aya Uma Hugo Hana Oscar Carl Omar Igor Carl Nina Olga Eva Sam Hugo Ada Freya Dana Ben Tom Anna Chloe Sam Chloe Oscar Omar Kai Ivan Omar Igor Milo Jonas Jonas Diego Finn Omar Grace Nora Maya Sofia Oscar Amir Alan Rosa Kira Emma Amir Nina Ada Sam Ben Alan Lara Leo Igor Finn Olga Diego Pia Lara Oscar Sofia Tom Nina Ben Amir Carl Ada Jonas Hugo Freya Leo Elif Elif Sofia Luca Carl Grace Leo Goran Carl Mia Jade Milo Paul Ivan Mia Diego Ben Omar Freya Paul Tom Oscar Quinn Hana Nora Quinn Sam Igor Nina Uma Luca Noah Quinn Amir Nora Uma Maya Grace Oscar Hana Omar Kira Uma Leo Omar Aya Quinn Nina Lina Milo Kira Oscar Ivan Nina Quinn Nora Ben Nina Sofia Freya Ben Lara Igor Nora Olga Eva Milo Olga Hana Mia Paul Rosa Lara Noah Goran Dana Maya Rosa Emma Kai Amir Ines Jonas Maya Maya Dana Sofia Ines Alan Paul Pia Ida Goran Lara Aya Quinn Ada Quinn Kira Igor Elif Diego Jade Chloe Uma Igor Ada Tom Ada Carl Leo Jonas Ada Paul Diego Jade Grace Goran Maya Nora",
+          "testOut": "Erik 857\nBo 1089\nAnna 1131\nFinn 1178\nHugo 1190\nLuca 1203\nSam 1215\nLina 1218\nOscar 1237\nNoah 1240\nOlga 1242\nIvan 1246\nOmar 1250\nMia 1252\nInes 1255\nAmir 1255\nKai 1258\nFreya 1260\nEva 1260\nDana 1260\nPia 1262\nNina 1262\nAlan 1265\nBen 1265\nMilo 1268\nRosa 1269\nHana 1272\nUma 1277\nEmma 1279\nIda 1280\nQuinn 1283\nCarl 1284\nLara 1285\nSofia 1285\nDiego 1286\nJonas 1288\nIgor 1290\nElif 1290\nAya 1290\nLeo 1294\nNora 1295\nTom 1296\nKira 1297\nChloe 1300\nPaul 1305\nAda 1308\nMaya 1310\nGoran 1312\nGrace 1313\nJade 1317",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Validator 12",
+          "isTest": false,
+          "testIn": "42 50 500\nElif 16 216\nLuca 11 20\nJonas 11 334\nInes 37 956\nLeo 8 872\nAmir 24 337\nJade 13 130\nIgor 41 103\nMaya 38 806\nUma 18 711\nCarl 12 119\nErik 21 118\nDana 10 605\nChloe 29 491\nKira 8 228\nGrace 29 882\nRosa 34 698\nEva 35 402\nMilo 6 127\nAda 22 652\nQuinn 41 426\nSam 31 431\nNora 1 78\nOlga 34 979\nHugo 33 169\nNoah 16 284\nBo 20 841\nFinn 38 198\nPaul 13 531\nFreya 11 404\nSofia 0 648\nLara 15 475\nOscar 10 594\nTom 29 553\nAnna 25 232\nIda 15 419\nLina 39 236\nIvan 38 950\nPia 23 925\nMia 1 256\nOmar 22 503\nNina 39 980\nBen 29 817\nHana 12 565\nAlan 28 50\nGoran 14 460\nDiego 32 973\nKai 1 576\nAya 12 646\nEmma 28 468\nFinn Ivan Anna Dana Diego Uma Milo Nina Omar Ida Igor Sam Diego Nora Erik Emma Olga Sofia Alan Kira Erik Mia Goran Pia Emma Bo Emma Ida Ines Jade Kai Emma Luca Nora Grace Alan Olga Alan Ivan Lara Jonas Emma Rosa Aya Aya Ada Pia Anna Amir Olga Noah Amir Kira Sofia Ida Dana Paul Uma Chloe Dana Oscar Ada Lina Nora Grace Paul Kira Diego Alan Rosa Goran Sofia Emma Dana Ben Maya Hana Sam Dana Jonas Sam Nora Lara Chloe Nina Ben Noah Freya Ben Lina Bo Jade Carl Nora Grace Ines Finn Jade Eva Tom Anna Ben Bo Ben Ben Sam Eva Anna Erik Anna Diego Mia Ada Hana Rosa Igor Omar Ines Maya Carl Sam Rosa Jade Pia Anna Maya Igor Ada Ben Erik Maya Ivan Freya Dana Paul Anna Leo Hana Noah Igor Igor Ivan Quinn Quinn Chloe Nora Erik Finn Nina Ada Nora Freya Noah Alan Pia Erik Sofia Mia Ida Dana Mia Milo Tom Pia Ivan Omar Finn Noah Kai Nora Kira Lara Bo Oscar Ada Lina Eva Finn Leo Jade Finn Ben Bo Finn Emma Omar Hana Oscar Ivan Freya Alan Dana Hugo Eva Oscar Lina Grace Milo Chloe Finn Sam Anna Mia Eva Leo Leo Noah Ada Lina Chloe Igor Jonas Nina Pia Mia Leo Sam Hugo Nora Ivan Quinn Aya Freya Rosa Ines Hugo Maya Oscar Amir Finn Jonas Emma Noah Anna Igor Aya Grace Eva Eva Finn Nora Erik Nina Ines Dana Eva Freya Paul Dana Olga Dana Igor Milo Elif Milo Jonas Lina Jade Pia Noah Ida Uma Hana Nora Noah Mia Emma Goran Noah Tom Amir Hugo Aya Jonas Ivan Finn Erik Chloe Kira Hana Lina Amir Lina Lina Alan Lara Freya Oscar Emma Ben Oscar Jade Ines Rosa Emma Uma Finn Carl Hana Lina Nora Emma Pia Chloe Nina Aya Paul Pia Chloe Alan Olga Pia Hugo Ivan Lina Freya Jade Grace Elif Ivan Alan Dana Ines Bo Chloe Goran Mia Igor Milo Lina Amir Goran Ada Nora Milo Emma Kai Amir Paul Freya Aya Leo Bo Carl Goran Amir Emma Tom Mia Paul Jonas Pia Diego Eva Erik Quinn Rosa Maya Erik Hana Sam Mia Diego Freya Omar Nina Diego Luca Ben Hugo Igor Emma Freya Mia Alan Ida Lina Amir Diego Ben Quinn Oscar Nina Nina Omar Sam Igor Jade Maya Igor Nora Rosa Ines Ivan Nora Luca Eva Goran Finn Tom Aya Sofia Igor Aya Kira Uma Milo Freya Aya Luca Maya Jade Lina Alan Ivan Eva Igor Ada Kira Hana Lara Kira Sofia Erik Jade Lara Chloe Mia Eva Eva Lina Ines Hugo Erik Quinn Lara Hugo Sofia Paul Luca Jonas Rosa Elif Kira Noah Jonas Chloe Leo Erik Mia Omar Oscar Maya Erik Grace Ada Quinn Pia Freya Ida Tom Olga Pia Sofia Hana Jonas Anna Ada Grace Jade Bo Jade Ben Oscar Quinn Goran Hugo Jonas Paul Alan Alan Aya Anna Ines Paul Kira Hana Finn Sofia Goran Erik Anna Omar Tom Ines Erik Pia Alan Freya Carl",
+          "testOut": "Dana 1095\nKai 1101\nNora 1159\nEmma 1163\nAmir 1165\nDiego 1174\nMilo 1176\nSam 1180\nNina 1186\nUma 1187\nLuca 1214\nLara 1214\nMia 1214\nIvan 1216\nLeo 1219\nIgor 1221\nElif 1222\nNoah 1224\nEva 1228\nLina 1233\nIda 1238\nChloe 1239\nRosa 1239\nOscar 1247\nJade 1248\nJonas 1252\nSofia 1252\nAda 1253\nMaya 1254\nBo 1254\nKira 1257\nAya 1257\nOlga 1259\nGrace 1261\nPaul 1261\nHana 1262\nBen 1265\nGoran 1267\nHugo 1273\nFreya 1273\nCarl 1275\nOmar 1278\nQuinn 1279\nErik 1280\nAnna 1280\nPia 1283\nTom 1286\nFinn 1289\nAlan 1289\nInes 1295",
+          "isValidator": true,
+          "needValidation": true
+        }
+      ],
+      "difficulty": "easy",
+      "constraints": "2 ≤ [[L]] ≤ 100\n1 ≤ [[N]] ≤ 50\n[[N]] ≤ [[B]] ≤ 500\n0 ≤ [[position]] < [[L]]\n1 ≤ [[arrival]] ≤ 1000\nNames are unique and consist of 1 to 10 letters.\nEvery passenger owns at least one bag.",
+      "coverBinaryId": 172296064632786,
+      "stubGenerator": "read L:int N:int B:int\nloop N read name:word(10) position:int arrival:int\nloopline B owner:word(10)\nloop N write name minute\n\nINPUT\nL: number of slots on the carousel\nN: number of passengers\nB: number of bags\nname: name of the passenger\nposition: slot in front of the passenger\narrival: first minute at which the passenger is present\nowner: name of the owner of this bag",
+      "inputDescription": "<<Line 1:>> Three space-separated integers [[L]], [[N]] and [[B]]: the number of slots, passengers and bags.\n<<Next [[N]] lines:>> A string [[name]] and two integers [[position]] and [[arrival]], separated by spaces:\n- [[name]]: the name of the passenger\n- [[position]]: the number of the slot in front of the passenger\n- [[arrival]]: the first minute at which the passenger is present\n<<Last line:>> [[B]] space-separated names, the owners of the bags in the order in which the bags drop.",
+      "solutionLanguage": "Javascript",
+      "outputDescription": "<<[[N]] lines:>> The [[name]] of a passenger and the minute at which they leave, separated by a space. The lines are sorted by the minute of leaving. Passengers who leave during the same minute are listed in input order."
+    },
+    "draft": false,
+    "readyForModeration": false,
+    "statementHTML": "<div class=\"statement-body\">\n<div class=\"statement-section statement-goal\">\n   <h2><span class=\"icon icon-goal\">&nbsp;</span><span>Goal </span></h2>\n   <span class=\"question-statement\">Passengers collect their bags from a circular baggage carousel. Determine the order in which the passengers leave and the minute at which each of them leaves.<br><br><strong>Carousel</strong><br>The carousel has <var>L</var> slots numbered from <const>0</const> to <var>L</var>-1. All slots are empty at the beginning. <var>B</var> bags wait in a chute above slot <const>0</const> and drop in the given order.<br><br><strong>Passengers</strong><br>Each passenger stands at a fixed <var>position</var>, in front of the slot with that number, and is present from minute <var>arrival</var> on (inclusive). Several passengers can share the same position. A passenger leaves at the minute they take their last bag.<br><br><strong>Each minute</strong><br>Minutes are counted from <const>1</const>. During each minute, these steps happen in this order:<br>1. Every bag on the carousel moves to the next slot. A bag in slot <var>L</var>-1 moves to slot <const>0</const>.<br>2. If slot <const>0</const> is empty, the next bag from the chute drops into it. If slot <const>0</const> is occupied, no bag drops during this minute.<br>3. Each passenger who is present takes the bag in front of them if it is their own.<br><br><strong>Example</strong><br><var>L</var> = <const>5</const>, Ben stands at position <const>4</const>, Ana at position <const>2</const>, both are present from minute <const>1</const>. The bags belong to Ana, Ben, Ana.<br>Minute <const>1</const>: Ana's first bag drops into slot <const>0</const>.<br>Minute <const>2</const>: Ana's first bag moves to slot <const>1</const>, Ben's bag drops.<br>Minute <const>3</const>: Ana takes her first bag at slot <const>2</const>, her second bag drops.<br>Minute <const>5</const>: Ana takes her second bag at slot <const>2</const> and leaves.<br>Minute <const>6</const>: Ben takes his bag at slot <const>4</const> and leaves.</span>\n</div>\n<div class=\"statement-section statement-protocol\">\n   <div class=\"blk\">\n      <div class=\"title\">Input</div>\n      <div class=\"question-statement-input\"><strong>Line 1:</strong> Three space-separated integers <var>L</var>, <var>N</var> and <var>B</var>: the number of slots, passengers and bags.<br><strong>Next <var>N</var> lines:</strong> A string <var>name</var> and two integers <var>position</var> and <var>arrival</var>, separated by spaces:<br>- <var>name</var>: the name of the passenger<br>- <var>position</var>: the number of the slot in front of the passenger<br>- <var>arrival</var>: the first minute at which the passenger is present<br><strong>Last line:</strong> <var>B</var> space-separated names, the owners of the bags in the order in which the bags drop.</div>\n   </div>\n   <div class=\"blk\">\n      <div class=\"title\">Output</div>\n      <div class=\"question-statement-output\"><strong><var>N</var> lines:</strong> The <var>name</var> of a passenger and the minute at which they leave, separated by a space. The lines are sorted by the minute of leaving. Passengers who leave during the same minute are listed in input order.</div>\n   </div>\n   <div class=\"blk\">\n      <div class=\"title\">Constraints</div>\n      <div class=\"question-statement-constraints\">2 &le; <var>L</var> &le; 100<br>1 &le; <var>N</var> &le; 50<br><var>N</var> &le; <var>B</var> &le; 500<br>0 &le; <var>position</var> &lt; <var>L</var><br>1 &le; <var>arrival</var> &le; 1000<br>Names are unique and consist of 1 to 10 letters.<br>Every passenger owns at least one bag.</div>\n   </div>\n   <div class=\"blk\">\n      <div class=\"title\">Example</div>\n      <div class=\"statement-inout\">\n         <div class=\"statement-inout-in\">\n            <div class=\"title\">Input</div>\n            <pre class=\"question-statement-example-in\">5 2 3\nBen 4 1\nAna 2 1\nAna Ben Ana</pre>\n         </div>\n         <div class=\"statement-inout-out\">\n            <div class=\"title\">Output</div>\n            <pre class=\"question-statement-example-out\">Ana 5\nBen 6</pre>\n         </div>\n      </div>\n   </div>\n</div>"
+  },
+  "avatar": 74726041936534,
+  "commentCount": 1,
+  "upVotes": 0,
+  "downVotes": 0,
+  "statusHistory": [],
+  "editable": true,
+  "draft": false,
+  "readyForModeration": false
+}
