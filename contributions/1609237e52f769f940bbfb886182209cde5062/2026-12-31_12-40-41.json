@@ -1,0 +1,226 @@
+{
+  "id": 160923,
+  "activeVersion": 4,
+  "score": 0,
+  "votableId": 41309005,
+  "codingamerId": 1073105,
+  "views": 28,
+  "commentableId": 41133735,
+  "title": "Signal Thief",
+  "status": "PENDING",
+  "type": "PUZZLE_INOUT",
+  "nickname": "BitBen",
+  "publicHandle": "1609237e52f769f940bbfb886182209cde5062",
+  "codingamerHandle": "59919c16d0dcb66111fa9c33f24c036f5013701",
+  "lastVersion": {
+    "version": 4,
+    "autocloseTime": 1801221224294,
+    "data": {
+      "title": "Signal Thief",
+      "topics": [
+        {
+          "id": 61,
+          "handle": "encoding",
+          "category": "INTERMEDIATE",
+          "labelMap": {
+            "1": "Encodage",
+            "2": "Encoding"
+          },
+          "pageTitle": "Encoding: exercises and theory",
+          "puzzleCount": 17,
+          "parentTopicId": 41,
+          "contentDetailsId": 86
+        },
+        {
+          "id": 74,
+          "handle": "cryptology",
+          "category": "ADVANCED",
+          "labelMap": {
+            "1": "Cryptologie",
+            "2": "Cryptography"
+          },
+          "pageTitle": "Cryptography: exercises and theory",
+          "puzzleCount": 26,
+          "parentTopicId": 43,
+          "contentDetailsId": 105
+        },
+        {
+          "id": 59,
+          "handle": "brute-force",
+          "category": "INTERMEDIATE",
+          "labelMap": {
+            "1": "Force brute",
+            "2": "Brute-force"
+          },
+          "pageTitle": "Brute-force: exercises and theory",
+          "puzzleCount": 22,
+          "parentTopicId": 41,
+          "contentDetailsId": 90
+        },
+        {
+          "id": 71,
+          "handle": "recursion",
+          "category": "FUNDAMENTALS",
+          "labelMap": {
+            "1": "Récursion",
+            "2": "Recursion"
+          },
+          "pageTitle": "Recursion: exercises and theory",
+          "puzzleCount": 59,
+          "parentTopicId": 41,
+          "contentDetailsId": 77
+        }
+      ],
+      "solution": "import sys\n\nA = \"ABCDEFGHIJKLMNOPQRSTUVWXYZ\"\n\n\ndef encrypt(rule, values):\n    kind, k = rule\n    if kind == \"ADD\":\n        return [(v + k) % 26 for v in values]\n    if kind == \"ROT\":\n        return values[k:] + values[:k]\n    if kind == \"REV\":\n        return values[::-1]\n    return values[:1] + [(b - a) % 26 for a, b in zip(values, values[1:])]\n\n\ndef decrypt(rule, values):\n    kind, k = rule\n    if kind == \"ADD\":\n        return encrypt((\"ADD\", -k), values)\n    if kind == \"ROT\":\n        return encrypt((\"ROT\", len(values) - k), values)\n    if kind == \"REV\":\n        return values[::-1]\n    result = values[:1]\n    for v in values[1:]:\n        result.append((result[-1] + v) % 26)\n    return result\n\n\ndef matches(rule, signals):\n    \"\"\"Does this last rule explain all recordings except f?\"\"\"\n    false = 0\n    for s, e in zip(signals, encrypted):\n        false += encrypt(rule, s) != e\n        if false > f:\n            return False\n    return false == f\n\n\ndef search(signals, length):\n    \"\"\"Try every chain with this many rules.\"\"\"\n    for rule in rules:\n        if length == 1:\n            if matches(rule, signals):\n                return [rule]\n        else:\n            rest = search([encrypt(rule, s) for s in signals], length - 1)\n            if rest:\n                return [rule] + rest\n    return None\n\n\ndef read_word(word):\n    return [A.index(c) for c in word]\n\n\nr, n, f = map(int, input().split())\ncode = read_word(input())\nsignals, encrypted = [], []\nfor _ in range(n):\n    s, e = input().split()\n    signals.append(read_word(s))\n    encrypted.append(read_word(e))\n\nrules = [(\"ADD\", k) for k in range(1, 26)]\nrules += [(\"ROT\", k) for k in range(1, len(code))]\nrules += [(\"REV\", 0), (\"DELTA\", 0)]\n\nchain = search(signals, r)\nprint(\"Rules:\", chain, file=sys.stderr)\nfor rule in reversed(chain):\n    code = decrypt(rule, code)\nprint(\"\".join(A[v] for v in code))",
+      "statement": "A vault shows its access code only in encrypted form. You have recordings of other signals before and after the same encryption. Find the rules and decrypt the access code.\n\nThe encryption is a chain of [[r]] rules, applied one after the other to all letters of a signal. The same rule may appear more than once in a chain. Letters stand for values: {{A}} = 0, {{B}} = 1, ... {{Z}} = 25. All calculations wrap around at 26.\n\n<<ADD>> [[k]]: adds [[k]] to each value (1 ≤ [[k]] ≤ 25). With [[k]] = 3, {{VAULT}} becomes {{YDXOW}}.\n<<ROT>> [[k]]: moves the first [[k]] letters to the end (1 ≤ [[k]] < number of letters in the signal). With [[k]] = 2, {{VAULT}} becomes {{ULTVA}}.\n<<REV>>: reverses the order. {{VAULT}} becomes {{TLUAV}}.\n<<DELTA>>: keeps the first value and replaces every value after it by its difference to the value before. {{VAULT}} becomes {{VFURI}}.\n\nThe given [[code]] is already encrypted. To get the access code, undo the rules in reverse order.\n\nExactly [[f]] of the recordings are false: their encrypted signal is wrong. You do not know which ones.\n\nSeveral chains may fit the genuine recordings, but they all lead to the same access code.",
+      "testCases": [
+        {
+          "title": "One rule: ADD",
+          "isTest": true,
+          "testIn": "1 1 0\nJROGEDU\nDKQQUDH GNTTXGK",
+          "testOut": "GOLDBAR",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Validator ADD",
+          "isTest": false,
+          "testIn": "1 1 0\nWBTFHGW\nTTRNZSR MMKGSLK",
+          "testOut": "DIAMOND",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "One rule: order",
+          "isTest": true,
+          "testIn": "1 2 0\nLENCESI\nXYYPYYS YPYYSXY\nOHATCDJ ATCDJOH",
+          "testOut": "SILENCE",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Validator order",
+          "isTest": false,
+          "testIn": "1 2 0\nMOTNAHP\nDOAVPVK KVPVAOD\nGMILLZM MZLLIMG",
+          "testOut": "PHANTOM",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "One rule: DELTA",
+          "isTest": true,
+          "testIn": "1 2 0\nNVYBMMVLA\nXQUCXKCRR XTEIVNSPA\nJJOEUWWSJ JAFQQCAWR",
+          "testOut": "NIGHTFALL",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Validator DELTA",
+          "isTest": false,
+          "testIn": "1 2 0\nMCAZYXYBM\nAWLLONCMS AWPADZPKG\nRPDNQZYTP RYOKDJZVW",
+          "testOut": "MOONLIGHT",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Two rules",
+          "isTest": true,
+          "testIn": "2 2 0\nLYBZHLYA\nMQINSPQQ XXWZUPXT\nZASHYEBW DILFOZHG",
+          "testOut": "TREASURE",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Validator Two rules",
+          "isTest": false,
+          "testIn": "2 2 0\nKCDMZNVK\nQVDWTNPE ROIKZLQY\nPHDUWOVP PRJQKKCY",
+          "testOut": "SAPPHIRE",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Order matters",
+          "isTest": true,
+          "testIn": "2 2 0\nGPUHNJLE\nWRIRMVJR BAWOAOTN\nZUQWPZMN EABLYPSG",
+          "testOut": "BLACKOUT",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Validator Order matters",
+          "isTest": false,
+          "testIn": "2 2 0\nHETJFFON\nGJIABEUT RDZSBDQZ\nOZQPLGIW ZLRZWVCO",
+          "testOut": "WATCHMAN",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "False recording",
+          "isTest": true,
+          "testIn": "2 4 1\nOGYMOIFZD\nPOQYPZNRV ZOEEUZCIR\nBJKOZDOWW DLIAFIBEI\nOFNXPCUIP CSOHZRIKS\nLDGXNEOAC EKMCJSDRQ",
+          "testOut": "SAFEHOUSE",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Validator False recording",
+          "isTest": false,
+          "testIn": "2 4 1\nGFRCLKJKB\nAOSRCTZGH BUGRLZEOA\nBYRIVYULE TRWDNRTXB\nAKVSSYPWX BHRGAXLKA\nERHPSETWQ UDPMDIQNE",
+          "testOut": "BLUEPRINT",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Three rules",
+          "isTest": true,
+          "testIn": "3 3 0\nUWEFOZVXBK\nJCNVFEZZSJ TIEJCASCUR\nQNMZEQZGMA OVSQPXZGIW\nDMCBLULYAA TSAWLJMSZI",
+          "testOut": "MASTERMIND",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Three rules",
+          "isTest": false,
+          "testIn": "3 3 0\nIEIKFGEQBY\nQPKVJOKDPO FSFYVMDGWS\nSTZFESQGNT KLKBTDSLLQ\nKOTHVWCRMB SCWCLQDDMN",
+          "testOut": "UNDERCOVER",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "The big heist",
+          "isTest": true,
+          "testIn": "3 5 1\nFYFTMPPXIRBR\nGUFBURBOYUGP NKWMJTOLWTXK\nWVAEUQGZQEFV TROBQJZFEQWQ\nFMINRNCMJFLF KXWGUSHWFEWP\nIOPYNJOFKQPO RRGZZVGBJPWF\nZQZIDGHACOUK TCMGQMRJJVDB",
+          "testOut": "CROWNOFKINGS",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Validator The big heist",
+          "isTest": false,
+          "testIn": "3 5 1\nGRDVCTJVQMAR\nNRZVFALFLRVS CNWIIGZXGKYM\nZRGDTWIRYSXG YOLJWHLVUJZS\nSIVREDZIDNFD FYLXMUARSPYP\nVBYLXZFUUDQK BIRCLPWNIZPO\nISCJKFIICANY HFCWAPNMMMJD",
+          "testOut": "ESCAPETUNNEL",
+          "isValidator": true,
+          "needValidation": true
+        }
+      ],
+      "difficulty": "medium",
+      "constraints": "1 ≤ [[r]] ≤ 3\n1 ≤ [[n]] ≤ 5\n0 ≤ [[f]] ≤ 1\n[[code]], [[signal]] and [[encrypted]] have the same length, from 7 to 12, and contain only letters from {{A}} to {{Z}}.",
+      "coverBinaryId": 172461883038592,
+      "stubGenerator": "read r:int n:int f:int\nread code:word(12)\nloop n read signal:word(12) encrypted:word(12)\nwrite ACCESSCODE\n\nSTATEMENT\nFind the encryption rules from the recordings and decrypt the access code.\n\nINPUT\nr: number of rules in the chain\nn: number of recordings\nf: number of false recordings\ncode: the encrypted access code\nsignal: a recorded signal\nencrypted: the same signal after encryption\n\nOUTPUT\nThe decrypted access code",
+      "inputDescription": "<<Line 1:>> Three space separated integers: [[r]] for the number of rules, [[n]] for the number of recordings and [[f]] for the number of false recordings.\n<<Line 2:>> A string [[code]]: the encrypted access code.\n<<Next [[n]] lines:>> Two space separated strings: a [[signal]] and its encrypted form [[encrypted]].",
+      "solutionLanguage": "Python3",
+      "outputDescription": "<<Line 1:>> The decrypted access code."
+    },
+    "draft": false,
+    "readyForModeration": false,
+    "statementHTML": "<div class=\"statement-body\">\n<div class=\"statement-section statement-goal\">\n   <h2><span class=\"icon icon-goal\">&nbsp;</span><span>Goal </span></h2>\n   <span class=\"question-statement\">A vault shows its access code only in encrypted form. You have recordings of other signals before and after the same encryption. Find the rules and decrypt the access code.<br><br>The encryption is a chain of <var>r</var> rules, applied one after the other to all letters of a signal. The same rule may appear more than once in a chain. Letters stand for values: <const>A</const> = 0, <const>B</const> = 1, ... <const>Z</const> = 25. All calculations wrap around at 26.<br><br><strong>ADD</strong> <var>k</var>: adds <var>k</var> to each value (1 &le; <var>k</var> &le; 25). With <var>k</var> = 3, <const>VAULT</const> becomes <const>YDXOW</const>.<br><strong>ROT</strong> <var>k</var>: moves the first <var>k</var> letters to the end (1 &le; <var>k</var> &lt; number of letters in the signal). With <var>k</var> = 2, <const>VAULT</const> becomes <const>ULTVA</const>.<br><strong>REV</strong>: reverses the order. <const>VAULT</const> becomes <const>TLUAV</const>.<br><strong>DELTA</strong>: keeps the first value and replaces every value after it by its difference to the value before. <const>VAULT</const> becomes <const>VFURI</const>.<br><br>The given <var>code</var> is already encrypted. To get the access code, undo the rules in reverse order.<br><br>Exactly <var>f</var> of the recordings are false: their encrypted signal is wrong. You do not know which ones.<br><br>Several chains may fit the genuine recordings, but they all lead to the same access code.</span>\n</div>\n<div class=\"statement-section statement-protocol\">\n   <div class=\"blk\">\n      <div class=\"title\">Input</div>\n      <div class=\"question-statement-input\"><strong>Line 1:</strong> Three space separated integers: <var>r</var> for the number of rules, <var>n</var> for the number of recordings and <var>f</var> for the number of false recordings.<br><strong>Line 2:</strong> A string <var>code</var>: the encrypted access code.<br><strong>Next <var>n</var> lines:</strong> Two space separated strings: a <var>signal</var> and its encrypted form <var>encrypted</var>.</div>\n   </div>\n   <div class=\"blk\">\n      <div class=\"title\">Output</div>\n      <div class=\"question-statement-output\"><strong>Line 1:</strong> The decrypted access code.</div>\n   </div>\n   <div class=\"blk\">\n      <div class=\"title\">Constraints</div>\n      <div class=\"question-statement-constraints\">1 &le; <var>r</var> &le; 3<br>1 &le; <var>n</var> &le; 5<br>0 &le; <var>f</var> &le; 1<br><var>code</var>, <var>signal</var> and <var>encrypted</var> have the same length, from 7 to 12, and contain only letters from <const>A</const> to <const>Z</const>.</div>\n   </div>\n   <div class=\"blk\">\n      <div class=\"title\">Example</div>\n      <div class=\"statement-inout\">\n         <div class=\"statement-inout-in\">\n            <div class=\"title\">Input</div>\n            <pre class=\"question-statement-example-in\">1 1 0\nJROGEDU\nDKQQUDH GNTTXGK</pre>\n         </div>\n         <div class=\"statement-inout-out\">\n            <div class=\"title\">Output</div>\n            <pre class=\"question-statement-example-out\">GOLDBAR</pre>\n         </div>\n      </div>\n   </div>\n</div>"
+  },
+  "avatar": 172288308234388,
+  "commentCount": 4,
+  "upVotes": 0,
+  "downVotes": 0,
+  "statusHistory": [],
+  "editable": true,
+  "draft": false,
+  "readyForModeration": false
+}
