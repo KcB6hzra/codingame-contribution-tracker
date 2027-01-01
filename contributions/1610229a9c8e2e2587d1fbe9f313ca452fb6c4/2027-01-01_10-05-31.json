@@ -1,0 +1,468 @@
+{
+  "id": 161022,
+  "activeVersion": 3,
+  "score": 0,
+  "votableId": 41325184,
+  "codingamerId": 3276896,
+  "views": 3,
+  "commentableId": 41149877,
+  "title": "Placement Hull Volume",
+  "status": "PENDING",
+  "type": "PUZZLE_INOUT",
+  "nickname": "kozuechan",
+  "publicHandle": "1610229a9c8e2e2587d1fbe9f313ca452fb6c4",
+  "codingamerHandle": "00ff9c85fcc84fd753d84c98ec18ca0a6986723",
+  "lastVersion": {
+    "version": 3,
+    "autocloseTime": 1801389591882,
+    "data": {
+      "title": "Placement Hull Volume",
+      "topics": [
+        {
+          "id": 95,
+          "handle": "geometry",
+          "category": "INTERMEDIATE",
+          "labelMap": {
+            "1": "Geometry",
+            "2": "Geometry"
+          },
+          "puzzleCount": 42,
+          "parentTopicId": 93
+        },
+        {
+          "id": 191,
+          "handle": "3d",
+          "category": "ADVANCED",
+          "labelMap": {
+            "1": "3D",
+            "2": "3D"
+          },
+          "puzzleCount": 11,
+          "parentTopicId": 93
+        }
+      ],
+      "solution": "{-# LANGUAGE BangPatterns, TypeApplications #-}\n\nimport Control.Monad (guard, join)\nimport Data.Maybe (listToMaybe)\nimport qualified Data.Set as S\nimport Data.Set (Set)\nimport Data.List (foldl', nub, partition, permutations, tails, transpose,)\nimport GHC.Clock (getMonotonicTimeNSec)\nimport System.IO (stderr)\nimport Text.Printf (hPrintf)\n\npairs :: Set a -> [(a, a)]\npairs xs = [ (x, y) | x:ys <- tails (S.toList xs), y <- ys ]\n\ntriples :: Set a -> [(a, a, a)]\ntriples xs = [ (x, y, z) | x:ys <- tails (S.toList xs), y:zs <- tails ys, z <- zs ]\n\nexactSqrt :: Int -> Maybe Int\nexactSqrt n = s <$ guard (s * s == n) where s = truncate . sqrt @Double . fromIntegral $ n\n\ndata V = V !Int !Int !Int deriving (Eq, Ord)\n\ninstance Num V where\n  V x1 y1 z1 + V x2 y2 z2 = V (x1 + x2) (y1 + y2) (z1 + z2)\n  V x1 y1 z1 - V x2 y2 z2 = V (x1 - x2) (y1 - y2) (z1 - z2)\n  V x1 y1 z1 * V x2 y2 z2 = V (x1 * x2) (y1 * y2) (z1 * z2)\n  abs (V x y z) = V (abs x) (abs y) (abs z)\n  signum (V x y z) = V (signum x) (signum y) (signum z)\n  fromInteger n = V k k k where k = fromInteger n\n\n(*^) :: Int -> V -> V\nk *^ V x y z = V (k * x) (k * y) (k * z)\n\nexactDiv :: V -> Int -> Maybe V\nexactDiv (V x y z) k = V <$> q x <*> q y <*> q z where q v = v `quot` k <$ guard (v `rem` k == 0)\n\ncross :: V -> V -> V\ncross (V x1 y1 z1) (V x2 y2 z2) = V (y1 * z2 - z1 * y2) (z1 * x2 - x1 * z2) (x1 * y2 - y1 * x2)\n\ndot :: V -> V -> Int\ndot u v = x + y + z where V x y z = u * v\n\nquadrance :: V -> Int\nquadrance = join dot\n\ndata Range = Range !Int !Int\n\ninstance Semigroup Range where\n  Range a1 b1 <> Range a2 b2 = Range (min a1 a2) (max b1 b2)\n\ninstance Monoid Range where\n  mempty = Range maxBound minBound\n\ninstance Show Range where\n  show (Range a b) = show a ++ \" \" ++ show b\n\ntype Placement = Set V\n\nnormalize :: Placement -> Placement\nnormalize = minimum . map ((S.mapMonotonic =<< subtract . S.findMin) . S.fromList) . transpose . map orientations . S.toList\n  where\n    orientations (V x y z) = [ V a b c | [p, q, r] <- permutations [x, y, z], a <- [p, -p], b <- [q, -q], c <- [r, -r] ]\n\ninitialPlacement :: Placement\ninitialPlacement = normalize $ S.fromList [V 0 0 0, V 1 0 0, V 0 0 1]\n\ntype Req = [Int]\n\ntype Triangle = (V, V, V)\n\napexesOverTriangle :: [Req] -> Triangle -> Set V\napexesOverTriangle perms (x, y, z) = S.fromList $ guard (d /= 0) >> perms >>= locate\n  where\n    (u, w) = (y - x, z - x)\n    n = u `cross` w\n    d = quadrance n\n    locate [a, b, c] = [ x + q | Just h <- [exactSqrt (4 * d * a - quadrance v)], s <- [-h, h], Just q <- [(v `cross` n + s *^ n) `exactDiv` (2 * d)] ]\n      where\n        v = (quadrance u + a - b) *^ w - (quadrance w + a - c) *^ u\n\ncandidatePoints :: [Req] -> Placement -> Set V\ncandidatePoints perms = foldMap (apexesOverTriangle perms) . triples\n\nextendPlacements :: Set Placement -> [Req] -> Set Placement\nextendPlacements placements perms = foldMap (S.map . (normalize .) . flip S.insert <*> candidatePoints perms) placements\n\ndata Facet = Facet { normal :: !V, offset :: !Int, sides :: [(V, V)] }\n\nfacet :: V -> V -> V -> Facet\nfacet a b c = Facet n (n `dot` a) [(a, b), (b, c), (c, a)] where n = (b - a) `cross` (c - a)\n\nheight :: Facet -> V -> Int\nheight (Facet n c _) p = n `dot` p - c\n\ntype Hull = [Facet]\n\naddToHull :: Hull -> V -> Hull\naddToHull fs p = hidden ++ [ facet a b p | (a, b) <- edges, (b, a) `notElem` edges ]\n  where\n    (visible, hidden) = partition ((> 0) . flip height p) fs\n    edges = sides =<< visible\n\nhull :: Placement -> Hull\nhull placement = maybe [] build tetra\n  where\n    build (a, b, c, d) = foldl' addToHull (addToHull [facet a b c, facet a c b] d) placement\n    tetra = listToMaybe [ (a, b, c, d) | (a, b, c) <- triples placement, let f = facet a b c, d <- S.toList placement, height f d /= 0 ]\n\nvol6 :: Hull -> Int\nvol6 = sum . map offset\n\nrangeAdding2 :: [Req] -> [Req] -> Placement -> Range\nrangeAdding2 perms1 perms2 placement = foldMap rangeGivenP1 p1Candidates\n  where\n    rangeGivenP1 p1 = foldMap (join Range . vol6With (S.insert p1 placement) (addOrBuild placement (hull placement) p1)) (p2Candidates p1)\n    vol6With ps fs p = if null fs then vol6 (hull (S.insert p ps)) else sum [ max c (n `dot` p) | Facet n c _ <- fs ]\n    addOrBuild ps fs p = if null fs then hull (S.insert p ps) else addToHull fs p\n    p1Candidates = candidatePoints perms1 placement\n    p2Candidates p1 = candidatePoints perms2 placement <> foldMap (apexesOverTriangle perms2) [ (p1, a, b) | (a, b) <- pairs placement ]\n\nparseIn :: String -> [Req]\nparseIn = map (map read . words) . drop 1 . lines\n\nsolve :: String -> String\nsolve = show . range . map (nub . permutations) . parseIn\n  where\n    range ls\n      | (front, [ps1, ps2]) <- splitAt (length ls - 2) ls = foldMap (rangeAdding2 ps1 ps2) (grow front)\n      | otherwise                                         = foldMap (join Range . vol6 . hull) (grow ls)\n    grow = foldl' extendPlacements (S.singleton initialPlacement)\n\nmain :: IO ()\nmain = do\n  inStr <- getContents\n  startTime <- getMonotonicTimeNSec\n  let !outStr = solve inStr\n  endTime <- getMonotonicTimeNSec\n  hPrintf stderr \"Execution Time: %d ms\\n\" $ (endTime - startTime) `div` 1000000\n  putStrLn outStr\n",
+      "statement": "Bob placed [[N]] + 3 points in 3D space according to the following rules:\n\n- First, he placed three points at (0, 0, 0), (1, 0, 0) and (0, 0, 1).\n- Then, for each of the remaining [[N]] points one by one, he chose three distinct already-placed points that are not collinear, and placed the new point on integer coordinates so that its squared Euclidean distances to those three points are [[A]], [[B]] and [[C]]. The distances [[A]], [[B]] and [[C]] may be assigned in any correspondence to the three points. The newly placed point may coincide with an existing point.\n\nAmong all possible placements, find the minimum and maximum values of six times the volume of the convex hull of the placed points. If all the placed points are coplanar, the volume is defined to be 0.\n\nIt can be proven that six times the volume is always an integer.",
+      "testCases": [
+        {
+          "title": "Example",
+          "isTest": true,
+          "testIn": "2\n2 4 5\n1 2 2",
+          "testOut": "0 3",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Example Validator",
+          "isTest": false,
+          "testIn": "2\n9 4 5\n2 2 1",
+          "testOut": "0 3",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Triangle",
+          "isTest": true,
+          "testIn": "0",
+          "testOut": "0 0",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Triangle Validator",
+          "isTest": false,
+          "testIn": "0",
+          "testOut": "0 0",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Simple Coplanar",
+          "isTest": true,
+          "testIn": "1\n1 2 1",
+          "testOut": "0 0",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Simple Coplanar Validator",
+          "isTest": false,
+          "testIn": "1\n2 5 5",
+          "testOut": "0 0",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Tetrahedron",
+          "isTest": true,
+          "testIn": "1\n9 5 6",
+          "testOut": "2 2",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Tetrahedron Validator",
+          "isTest": false,
+          "testIn": "1\n11 17 14",
+          "testOut": "3 3",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Non-collinear points (Shallow)",
+          "isTest": true,
+          "testIn": "2\n4 2 1\n5 4 5",
+          "testOut": "4 4",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Non-collinear points (Shallow) Validator",
+          "isTest": false,
+          "testIn": "2\n4 1 5\n9 10 10",
+          "testOut": "6 6",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Point Inside Hull Required",
+          "isTest": true,
+          "testIn": "2\n1 2 4\n3 2 2",
+          "testOut": "2 2",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Point Inside Hull Required Validator",
+          "isTest": false,
+          "testIn": "2\n9 10 4\n3 1 5",
+          "testOut": "3 3",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Non-collinear points (Deep)",
+          "isTest": true,
+          "testIn": "3\n9 17 16\n19 22 22\n45 29 20",
+          "testOut": "44 90",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Non-collinear points (Deep) Validator",
+          "isTest": false,
+          "testIn": "3\n16 9 10\n9 10 4\n14 14 17",
+          "testOut": "18 36",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Coincidence Required (No Solution)",
+          "isTest": true,
+          "testIn": "3\n6 5 9\n1 6 1\n1 1 6",
+          "testOut": "2 2",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Coincidence Required (No Solution) Validator",
+          "isTest": false,
+          "testIn": "3\n14 11 9\n14 1 1\n1 14 1",
+          "testOut": "1 1",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Unlimited Coordinate Range",
+          "isTest": true,
+          "testIn": "5\n49 54 38\n49 37 62\n2 37 35\n30 44 53\n62 59 46",
+          "testOut": "131 583",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Unlimited Coordinate Range Validator",
+          "isTest": false,
+          "testIn": "5\n41 54 57\n41 40 2\n41 3 5\n37 38 26\n51 5 64",
+          "testOut": "77 113",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Coincidence Required (Wrong Answer)",
+          "isTest": true,
+          "testIn": "3\n5 2 3\n2 5 1\n3 2 5",
+          "testOut": "1 8",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Coincidence Required (Wrong Answer) Validator",
+          "isTest": false,
+          "testIn": "3\n5 9 6\n1 2 9\n9 6 5",
+          "testOut": "2 16",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Complex Coplanar",
+          "isTest": true,
+          "testIn": "6\n10 5 4\n34 8 13\n4 18 1\n17 13 45\n5 18 10\n9 16 45",
+          "testOut": "0 0",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Complex Coplanar Validator",
+          "isTest": false,
+          "testIn": "6\n16 9 17\n9 17 16\n9 16 17\n18 8 5\n16 1 13\n20 37 13",
+          "testOut": "0 0",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Coplanar Until Last",
+          "isTest": true,
+          "testIn": "4\n5 10 13\n13 10 5\n13 5 10\n6 17 5",
+          "testOut": "6 30",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Coplanar Until Last Validator",
+          "isTest": false,
+          "testIn": "4\n8 10 5\n8 5 10\n5 10 8\n14 24 30",
+          "testOut": "8 24",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Equal Distance Suffix",
+          "isTest": true,
+          "testIn": "4\n9 14 11\n24 38 51\n14 9 5\n29 14 14",
+          "testOut": "22 123",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Equal Distance Suffix Validator",
+          "isTest": false,
+          "testIn": "4\n5 2 3\n25 35 14\n12 9 14\n5 29 29",
+          "testOut": "16 63",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Distinct Distance Suffix",
+          "isTest": true,
+          "testIn": "4\n11 9 14\n3 25 18\n11 14 21\n37 14 6",
+          "testOut": "44 63",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Distinct Distance Suffix Validator",
+          "isTest": false,
+          "testIn": "4\n14 11 9\n53 13 18\n13 14 10\n10 3 14",
+          "testOut": "41 64",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Coincidence Required (Anti Pruning)",
+          "isTest": true,
+          "testIn": "5\n2 2 1\n1 1 1\n1 1 1\n1 2 2\n2 2 1",
+          "testOut": "1 4",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Coincidence Required (Anti Pruning) Validator",
+          "isTest": false,
+          "testIn": "5\n1 2 2\n1 1 1\n1 1 1\n2 2 1\n2 2 3",
+          "testOut": "2 4",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Anti Beam Search (Weak)",
+          "isTest": true,
+          "testIn": "5\n6 2 5\n5 6 4\n29 21 33\n9 14 13\n5 6 41",
+          "testOut": "24 125",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Anti Beam Search (Weak) Validator",
+          "isTest": false,
+          "testIn": "5\n2 5 3\n5 6 9\n17 14 9\n41 29 38\n17 18 14",
+          "testOut": "16 216",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Coplanar or Solid",
+          "isTest": true,
+          "testIn": "6\n5 2 1\n5 2 4\n8 9 5\n8 5 9\n1 5 4\n1 1 2",
+          "testOut": "0 44",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Coplanar or Solid Validator",
+          "isTest": false,
+          "testIn": "6\n2 1 5\n1 5 4\n1 2 13\n5 5 2\n9 5 8\n4 5 1",
+          "testOut": "0 33",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Table Overflow",
+          "isTest": true,
+          "testIn": "6\n1 2 2\n2 1 1\n3 2 2\n5 6 3\n29 26 30\n54 61 56",
+          "testOut": "22 201",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Table Overflow Validator",
+          "isTest": false,
+          "testIn": "6\n5 6 3\n2 2 3\n1 2 1\n1 2 2\n30 29 26\n54 51 53",
+          "testOut": "14 182",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Anti Beam Search (Medium)",
+          "isTest": true,
+          "testIn": "6\n9 14 11\n9 11 14\n14 11 9\n14 9 11\n11 14 9\n1 1 1",
+          "testOut": "71 81",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Anti Beam Search (Medium) Validator",
+          "isTest": false,
+          "testIn": "6\n14 9 11\n11 14 9\n11 9 14\n9 14 11\n9 11 14\n57 16 1",
+          "testOut": "87 108",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Anti Beam Search (Strong)",
+          "isTest": true,
+          "testIn": "6\n14 11 17\n5 11 6\n11 14 21\n41 34 29\n54 41 50\n1 64 1",
+          "testOut": "143 315",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Anti Beam Search (Strong) Validator",
+          "isTest": false,
+          "testIn": "6\n17 14 11\n11 5 6\n14 21 11\n9 6 14\n17 29 26\n1 8 64",
+          "testOut": "106 157",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Anti Beam Search (Strong 2)",
+          "isTest": true,
+          "testIn": "6\n14 17 11\n6 5 11\n11 21 14\n6 9 14\n29 26 17\n61 45 50",
+          "testOut": "40 488",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Anti Beam Search (Strong 2) Validator",
+          "isTest": false,
+          "testIn": "6\n11 14 17\n11 6 5\n21 11 14\n9 14 6\n26 17 29\n51 62 54",
+          "testOut": "50 540",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Decreasing Sphere Points",
+          "isTest": true,
+          "testIn": "6\n3 1 2\n29 30 26\n26 21 29\n41 51 50\n41 50 51\n21 14 11",
+          "testOut": "23 900",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Decreasing Sphere Points Validator",
+          "isTest": false,
+          "testIn": "6\n11 21 14\n50 54 61\n41 34 29\n51 41 50\n50 51 41\n14 11 21",
+          "testOut": "54 1409",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Large Frontier Small Suffix",
+          "isTest": true,
+          "testIn": "6\n5 3 2\n9 5 6\n14 17 9\n38 29 41\n9 14 11\n9 11 14",
+          "testOut": "11 305",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Large Frontier Small Suffix Validator",
+          "isTest": false,
+          "testIn": "6\n3 2 5\n5 9 6\n9 14 17\n41 38 29\n18 14 17\n17 18 14",
+          "testOut": "16 360",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Increasing Sphere Points",
+          "isTest": true,
+          "testIn": "6\n2 3 5\n9 6 5\n17 9 14\n38 41 29\n11 9 14\n41 54 50",
+          "testOut": "24 495",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Increasing Sphere Points Validator",
+          "isTest": false,
+          "testIn": "6\n2 3 1\n29 26 30\n21 29 26\n41 50 51\n21 14 11\n51 41 50",
+          "testOut": "23 948",
+          "isValidator": true,
+          "needValidation": true
+        },
+        {
+          "title": "Dense",
+          "isTest": true,
+          "testIn": "6\n2 5 3\n5 6 9\n17 14 9\n41 29 38\n50 54 41\n50 41 54",
+          "testOut": "24 764",
+          "isValidator": false,
+          "needValidation": true
+        },
+        {
+          "title": "Dense Validator",
+          "isTest": false,
+          "testIn": "6\n5 2 3\n6 9 5\n14 9 17\n29 41 38\n41 50 54\n41 38 29",
+          "testOut": "24 692",
+          "isValidator": true,
+          "needValidation": true
+        }
+      ],
+      "difficulty": "hard",
+      "constraints": "0 ≤ [[N]] ≤ 6\n1 ≤ [[A]], [[B]], [[C]] ≤ 64\nA valid placement is guaranteed to exist.",
+      "coverBinaryId": 172496404659080,
+      "stubGenerator": "read N:int\nloop N read A:int B:int C:int\nwrite minVol maxVol\n\nSTATEMENT\nFind the minimum and maximum values of six times the volume of the convex hull of the placed points among all possible placements.\n\nINPUT\nN: the number of points other than the first three\nA: a squared distance from the newly placed point to one of the three chosen points\nB: a squared distance from the newly placed point to one of the three chosen points\nC: a squared distance from the newly placed point to one of the three chosen points\n\nOUTPUT\nminVol maxVol: the minimum and the maximum of six times the volume of the convex hull",
+      "inputDescription": "<<Line 1>>: An integer [[N]] for the number of points other than the first three.\n<<Next [[N]] lines>>: Three space-separated integers [[A]], [[B]] and [[C]] for the squared distances.",
+      "solutionLanguage": "Haskell",
+      "outputDescription": "Two space-separated integers for the minimum and maximum values of six times the volume of the convex hull."
+    },
+    "draft": false,
+    "readyForModeration": false,
+    "statementHTML": "<div class=\"statement-body\">\n<div class=\"statement-section statement-goal\">\n   <h2><span class=\"icon icon-goal\">&nbsp;</span><span>Goal </span></h2>\n   <span class=\"question-statement\">Bob placed <var>N</var> + 3 points in 3D space according to the following rules:<br><br>- First, he placed three points at (0, 0, 0), (1, 0, 0) and (0, 0, 1).<br>- Then, for each of the remaining <var>N</var> points one by one, he chose three distinct already-placed points that are not collinear, and placed the new point on integer coordinates so that its squared Euclidean distances to those three points are <var>A</var>, <var>B</var> and <var>C</var>. The distances <var>A</var>, <var>B</var> and <var>C</var> may be assigned in any correspondence to the three points. The newly placed point may coincide with an existing point.<br><br>Among all possible placements, find the minimum and maximum values of six times the volume of the convex hull of the placed points. If all the placed points are coplanar, the volume is defined to be 0.<br><br>It can be proven that six times the volume is always an integer.</span>\n</div>\n<div class=\"statement-section statement-protocol\">\n   <div class=\"blk\">\n      <div class=\"title\">Input</div>\n      <div class=\"question-statement-input\"><strong>Line 1</strong>: An integer <var>N</var> for the number of points other than the first three.<br><strong>Next <var>N</var> lines</strong>: Three space-separated integers <var>A</var>, <var>B</var> and <var>C</var> for the squared distances.</div>\n   </div>\n   <div class=\"blk\">\n      <div class=\"title\">Output</div>\n      <div class=\"question-statement-output\">Two space-separated integers for the minimum and maximum values of six times the volume of the convex hull.</div>\n   </div>\n   <div class=\"blk\">\n      <div class=\"title\">Constraints</div>\n      <div class=\"question-statement-constraints\">0 &le; <var>N</var> &le; 6<br>1 &le; <var>A</var>, <var>B</var>, <var>C</var> &le; 64<br>A valid placement is guaranteed to exist.</div>\n   </div>\n   <div class=\"blk\">\n      <div class=\"title\">Example</div>\n      <div class=\"statement-inout\">\n         <div class=\"statement-inout-in\">\n            <div class=\"title\">Input</div>\n            <pre class=\"question-statement-example-in\">2\n2 4 5\n1 2 2</pre>\n         </div>\n         <div class=\"statement-inout-out\">\n            <div class=\"title\">Output</div>\n            <pre class=\"question-statement-example-out\">0 3</pre>\n         </div>\n      </div>\n   </div>\n</div>"
+  },
+  "avatar": 26189736775264,
+  "commentCount": 0,
+  "upVotes": 0,
+  "downVotes": 0,
+  "statusHistory": [],
+  "editable": true,
+  "draft": false,
+  "readyForModeration": false
+}
